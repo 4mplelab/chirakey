@@ -106,4 +106,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
-        run: gh release create "v$RELEASE_VERSION" release-assets/* --target "$GITHUB_SHA" --draft --title "Keymap Viewer $RELEASE_VERSION" --notes-file RELEASE-NOTES.md
+        run: gh release create "v$RELEASE_VERSION" release-assets/* --target "$GITHUB_SHA" --draft --title "Chirakey $RELEASE_VERSION" --notes-file RELEASE-NOTES.md

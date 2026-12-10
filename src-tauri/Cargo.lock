@@ -2079,7 +2079,7 @@ dependencies = [
 
 [[package]]
 name = "keymap-viewer"
-version = "0.20.0"
+version = "1.0.0"
 dependencies = [
  "base64 0.22.1",
  "btleplug",

@@ -6,6 +6,8 @@
 
 **ZMKキーボードのキーマップを、画面に常に表示しておくアプリです。**
 
+読み：チラキー（チラ見 ＋ key）
+
 ![Chirakey：デモのキーマップを通常ウィンドウで表示したところ](docs/images/screenshot.png)
 
 - USB・BLEでつなぎ、キーボードからキーマップを読み取ります
@@ -21,10 +23,10 @@
 
 | OS | ファイル名の末尾 |
 | --- | --- |
-| macOS 13以降（Apple Silicon） | `darwin-aarch64.app.zip` |
-| macOS 13以降（Intel） | `darwin-x86_64.app.zip` |
-| Windows 10／11 | `windows-x86_64.exe` |
-| Linux（開発中） | `linux-x86_64.AppImage` |
+| macOS 13以降（Apple Silicon） | `macos-apple-silicon.app.zip` |
+| macOS 13以降（Intel） | `macos-intel.app.zip` |
+| Windows 10／11 | `windows-x64.exe` |
+| Linux（開発中） | `linux-x64.AppImage` |
 
 > [!WARNING]
 > 署名は自己署名（macOS）・なし（Windows）です。

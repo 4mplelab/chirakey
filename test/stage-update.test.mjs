@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {manifest,platforms} from '../scripts/update-manifest.mjs';
+import {manifest,platforms,assetName} from '../scripts/update-manifest.mjs';
 const script=fileURLToPath(new URL('../scripts/stage-update.mjs',import.meta.url));
 const version='0.17.2';
 function fixture(platform,withZip=true){
@@ -26,10 +26,10 @@ for(const platform of platforms)test(`release staging preserves updater format a
   assert.equal(result.status,0,result.stderr);
   const output=path.join(directory,'release-assets');
   const files=fs.readdirSync(output);
-  const updater=`Chirakey-${version}-${platform}${suffix}`;
+  const updater=assetName(version,platform);
   assert.equal(fs.readFileSync(path.join(output,updater),'utf8'),'signed updater bytes');
   assert.equal(files.length,platform.startsWith('darwin')?3:2);
-  if(platform.startsWith('darwin'))assert.equal(fs.readFileSync(path.join(output,`Chirakey-${version}-${platform}.app.zip`),'utf8'),'manual installer bytes');
+  if(platform.startsWith('darwin'))assert.equal(fs.readFileSync(path.join(output,assetName(version,platform,'.app.zip')),'utf8'),'manual installer bytes');
   const update=manifest({directory:output,version,required:[platform]});
   assert.ok(update.platforms[platform].url.endsWith(suffix));
  }finally{fs.rmSync(directory,{recursive:true,force:true});}
