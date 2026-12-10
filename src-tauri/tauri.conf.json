@@ -1,0 +1,131 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Chirakey",
+  "version": "0.20.0",
+  "identifier": "works.simplelab.keyboard-viewer",
+  "build": {
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "macOSPrivateApi": true,
+    "windows": [
+      {
+        "label": "main",
+        "create": false,
+        "title": "Chirakey",
+        "width": 600,
+        "height": 660,
+        "minWidth": 500,
+        "minHeight": 500,
+        "visible": false,
+        "backgroundThrottling": "disabled",
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "trafficLightPosition": {
+          "x": 14,
+          "y": 13
+        }
+      },
+      {
+        "label": "overlay",
+        "create": false,
+        "title": "Chirakey — キーマップ",
+        "url": "overlay.html",
+        "width": 780,
+        "height": 270,
+        "minWidth": 320,
+        "minHeight": 140,
+        "maxWidth": 1600,
+        "maxHeight": 800,
+        "transparent": true,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false,
+        "resizable": true,
+        "focus": false,
+        "closable": false,
+        "minimizable": false,
+        "maximizable": false,
+        "visibleOnAllWorkspaces": true,
+        "backgroundThrottling": "disabled",
+        "shadow": false
+      },
+      {
+        "label": "gear",
+        "create": false,
+        "title": "キーマップ操作",
+        "url": "gear.html",
+        "width": 80,
+        "height": 36,
+        "transparent": true,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false,
+        "resizable": false,
+        "focus": false,
+        "closable": false,
+        "minimizable": false,
+        "maximizable": false,
+        "visibleOnAllWorkspaces": true,
+        "acceptFirstMouse": true,
+        "shadow": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost; img-src 'self' data:; object-src 'none'; base-uri 'self'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "languages": ["Japanese", "English"]
+      }
+    },
+    "macOS": {
+      "infoPlist": "Info.plist",
+      "signingIdentity": "-",
+      "minimumSystemVersion": "13.0"
+    },
+    "resources": {
+      "../vendor/mdi-LICENSE": "licenses/mdi-LICENSE",
+      "../vendor/LICENSE-Apache-2.0.txt": "licenses/LICENSE-Apache-2.0.txt",
+      "../vendor/yaml-LICENSE": "licenses/yaml-LICENSE",
+      "../vendor/zmk-keycodes-LICENSE": "licenses/zmk-keycodes-LICENSE",
+      "../vendor/security-NOTICE.md": "licenses/security-NOTICE.md",
+      "../vendor/btleplug/LICENSE.md": "licenses/btleplug-LICENSE.md",
+      "../vendor/snow-0.10.0-LICENSE-APACHE": "licenses/snow-0.10.0-LICENSE-APACHE",
+      "../vendor/snow-0.10.0-LICENSE-MIT": "licenses/snow-0.10.0-LICENSE-MIT",
+      "../vendor/keyring-3.6.3-LICENSE-APACHE": "licenses/keyring-3.6.3-LICENSE-APACHE",
+      "../vendor/keyring-3.6.3-LICENSE-MIT": "licenses/keyring-3.6.3-LICENSE-MIT",
+      "../vendor/zeroize-1.9.1-LICENSE-APACHE": "licenses/zeroize-1.9.1-LICENSE-APACHE",
+      "../vendor/zeroize-1.9.1-LICENSE-MIT": "licenses/zeroize-1.9.1-LICENSE-MIT"
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://github.com/4mplelab/chirakey/releases/latest/download/latest.json"
+      ],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDBDMUU0QUNGMTY3RjY0RjEKUldUeFpIOFd6MG9lRElnZ0VlRGFIVzZZcnFKck9QV3JDNUkxTlVzd1dKMkwzOG5wMXFIOUpxVmYK",
+      "requireSignedVersion": true,
+      "allowDowngrades": false,
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

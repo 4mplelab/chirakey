@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chirakey</title><link rel="stylesheet" href="/control.css"><script type="module" src="/control.mjs"></script><script type="module" src="/settings-navigation.mjs"></script><script type="module" src="/system-settings.mjs"></script><script type="module" src="/theme-settings.mjs"></script><script type="module" src="/appearance-settings.mjs"></script></head>
+<body><main>
+<header class="window-title" data-tauri-drag-region>Chirakey</header>
+<nav class="tabs" role="tablist" aria-label="設定項目">
+<button role="tab" id="tab-connection" aria-controls="panel-connection" aria-selected="true" data-tab="connection"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h1m3 0h1m3 0h1m3 0h0M6 12h1m3 0h1m3 0h1m3 0h0M7 15h10"/></svg><span>接続</span></button><button role="tab" id="tab-display" aria-controls="panel-display" aria-selected="false" tabindex="-1" data-tab="display"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></svg><span>表示</span></button><button role="tab" id="tab-appearance" aria-controls="panel-appearance" aria-selected="false" tabindex="-1" data-tab="appearance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3 1.4 1.4 0 0 1 1-2.3H18a4 4 0 0 0 4-4 9 9 0 0 0-10-8Z"/><circle cx="7.5" cy="10" r=".8"/><circle cx="11" cy="6.8" r=".8"/><circle cx="16" cy="7.5" r=".8"/></svg><span>デザイン</span></button><button role="tab" id="tab-labels" aria-controls="panel-labels" aria-selected="false" tabindex="-1" data-tab="labels"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 19 6-14h2l6 14M4 14h10m4-3h4m-4 4h4m-2-6v10"/></svg><span>文字・記号</span></button><button role="tab" id="tab-app" aria-controls="panel-app" aria-selected="false" tabindex="-1" data-tab="app"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 2-.6 2.2-2.1.9-2-1.1L3 8l1.6 1.5v2.4L3 13.5l2.3 4 2-1 2.1.9.6 2.2h4l.6-2.2 2.1-.9 2 1 2.3-4-1.6-1.6V9.5L21 8l-2.3-4-2 1.1-2.1-.9L14 2Z"/><circle cx="12" cy="10.8" r="3"/></svg><span>アプリ</span></button>
+</nav>
+<div class="panel-host">
+<section id="panel-connection" role="tabpanel" tabindex="0" aria-labelledby="tab-connection">
+<div class="settings-group">
+<div class="section-heading"><h2>キーボード</h2><button class="info" data-help="connection" aria-label="キーボードへの接続について">ⓘ</button><div id="connect-options" class="buttons heading-actions"><button id="ble" class="primary">＋ BLEで追加</button><button id="usb">＋ USBで追加</button></div></div>
+<div class="settings-group-body">
+<div id="current-card" class="device-card current-card"><svg class="device-icon" width="40" height="32" viewBox="0 0 40 32" fill="none" aria-hidden="true"><rect x="1" y="5" width="38" height="24" rx="5" stroke="currentColor" stroke-width="1.5"/><path d="M8 12h3m5 0h3m5 0h3m5 0h1M8 18h3m5 0h3m5 0h3m5 0h1M12 24h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><div class="current-text"><div class="current-title"><strong id="keyboard-name">キーボードを選択</strong><button id="rename-current" class="known-icon" type="button" hidden title="名前を変更" aria-label="接続中のキーボードの名前を変更"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4ZM13 7l4 4"/></svg></button><span id="keyboard-meta" class="hint"></span></div><p id="connection-message" class="hint" aria-live="polite">接続するとキーマップと操作を表示します。</p></div><div class="device-metadata"><span class="badges"><span id="status" class="status-badge" role="status">未接続</span><span id="firmware" class="status-badge" hidden></span></span><span id="battery" class="hint" hidden></span><button id="disconnect" hidden>切断</button></div></div>
+<ul id="known-keyboards" class="known-keyboards" hidden></ul>
+<p class="hint">一覧から削除しても、表示の設定（コンボなどの定義）とOSのBluetoothの登録は残ります。</p>
+</div></div>
+<div id="keyboard-details" class="settings-group" hidden>
+<h2>キーマップと操作</h2><div class="settings-group-body">
+<div class="setting-row"><div><span>キーマップ</span><p id="keymap-state" class="hint">取得待ち</p></div><button id="reload" disabled>再読み込み</button></div>
+<div class="setting-row"><div><span>操作の表示 <button class="info" data-help="input" aria-label="操作の表示について">ⓘ</button></span><p id="input-state" class="hint" aria-live="polite">準備中</p></div></div>
+<details id="access-management" class="settings-details" hidden><summary>アプリへの送信許可</summary><div class="disclosure-body"><p class="hint">変更するにはキーボード側でStudioを解除してください。</p><div class="buttons"><button id="revoke-input">このアプリの許可を取り消す</button><button id="revoke-all-input" class="quiet-danger">すべてのアプリの許可を取り消す</button></div></div></details>
+</div></div>
+<div class="demo-row"><button id="demo" class="text-button">接続せずデモを見る</button><span class="hint">実機に接続せず、見た目や操作を試せます。</span></div>
+</section>
+<section id="panel-display" role="tabpanel" tabindex="0" aria-labelledby="tab-display" hidden>
+<div class="settings-group"><h2>表示ウィンドウ</h2><div class="settings-group-body">
+<label class="setting-row"><span>キーマップを表示</span><input id="enabled" class="switch" type="checkbox" role="switch" checked></label>
+<label class="setting-row"><span>ウィンドウの動作<span class="hint field-hint">通常はクリック操作が可能です。オーバーレイは最前面に表示し、クリックを背後へ通します。</span></span><select id="window-mode"><option value="auto">自動（背景100%で通常）</option><option value="normal">通常ウィンドウ</option><option value="overlay">オーバーレイ</option></select></label>
+<div class="setting-row"><div><span>移動・サイズ変更</span><p id="placement-hint" class="hint">表示窓の調整アイコンからも変更できます。</p></div><button id="edit">移動・サイズ調整</button></div>
+<div class="section-footer"><button id="reset" class="text-button">位置・サイズを初期値に戻す</button></div>
+</div></div>
+<div class="settings-group"><h2>不透明度</h2><div class="settings-group-body">
+<label class="setting-row"><span>ウィンドウの背景</span><span class="range-control"><input id="opacity" aria-label="ウィンドウ背景の不透明度" type="range" min="0" max="100" value="80"><output id="opacity-value">80%</output></span></label>
+<label class="setting-row"><span>キーマップを背景に連動<span class="hint field-hint">OFFにすると、キーマップだけをくっきり表示できます。</span></span><input id="link-opacity" class="switch" type="checkbox" role="switch" checked></label>
+<label class="setting-row"><span>キーマップ<span class="hint field-hint">キー・文字・電池残量・操作アイコンに適用します。</span></span><span class="range-control"><input id="keymap-opacity" aria-label="キーマップの不透明度" type="range" min="0" max="100" value="80" disabled><output id="keymap-opacity-value">80%</output></span></label>
+</div></div>
+<div class="settings-group"><h2>操作に合わせた表示</h2><div class="settings-group-body">
+<label class="setting-row"><span>押したキーを光らせる <button type="button" class="info" data-help="highlight" aria-label="押下表示の動作について">ⓘ</button></span><input id="highlight" class="switch" type="checkbox" role="switch" checked disabled></label>
+<label class="setting-row"><span>レイヤーの切替に合わせる</span><input id="follow" class="switch" type="checkbox" role="switch" checked></label>
+<label class="setting-row"><span>表示するレイヤー<span id="layer-hint" class="hint field-hint">自動切替をOFFにすると選べます。</span></span><select id="layer" disabled><option>接続すると選べます</option></select></label>
+</div></div>
+</section>
+<section id="panel-appearance" role="tabpanel" tabindex="0" aria-labelledby="tab-appearance" hidden><div id="appearance-settings"></div></section>
+<section id="panel-labels" role="tabpanel" tabindex="0" aria-labelledby="tab-labels" hidden><div id="conversion-settings"></div></section>
+<section id="panel-app" role="tabpanel" tabindex="0" aria-labelledby="tab-app" hidden>
+<div class="settings-group"><h2>起動・常駐</h2><div class="settings-group-body">
+<label class="setting-row"><span><span id="tray-label">メニューバーに表示</span><span id="tray-hint" class="hint field-hint">アイコンから表示や接続を操作できます。</span></span><input id="tray-visible" type="checkbox" checked disabled></label>
+<label class="setting-row"><span>ログイン時に起動<span class="hint field-hint">設定窓を開かず、前回のキーボードへ接続を試みます。</span></span><input id="launch-at-login" type="checkbox" disabled></label>
+<p id="system-status" class="hint settings-feedback" role="status"></p>
+</div></div>
+<div class="settings-group"><h2>アプリの外観</h2><div class="settings-group-body">
+<label class="setting-row"><span>テーマ<span class="hint field-hint">アプリ全体の明暗を選びます。標準配色のキーマップも連動します。</span></span><select id="app-theme"><option value="light">ライト</option><option value="dark">ダーク</option><option value="system" selected>システムに合わせる</option></select></label><p id="theme-status" class="hint settings-feedback" role="status"></p>
+</div></div>
+<div class="settings-group"><h2>アップデート</h2><div class="settings-group-body">
+<label class="setting-row"><span>更新を自動で確認<span class="hint field-hint">見つかった更新は、確認後にインストールします。</span></span><input id="auto-check-updates" type="checkbox" checked disabled></label>
+<p id="update-preference-status" class="hint settings-feedback" role="status"></p>
+<p id="update-status" class="hint" role="status">更新の準備状況を確認しています…</p>
+<div class="buttons"><button id="check-update" disabled>今すぐ確認</button><button id="install-update" class="primary" hidden>更新して再起動</button></div>
+<progress id="update-progress" max="100" hidden></progress><pre id="update-notes" class="hint update-notes" hidden></pre>
+</div></div>
+<div class="settings-group"><h2>診断ログ</h2><div class="settings-group-body">
+<label class="setting-row"><span>ログをファイルに出力<span class="hint field-hint">接続や取得の経過とエラーを記録します。入力内容や秘密鍵は記録しません。</span></span><input id="logging-enabled" class="switch" type="checkbox" role="switch" disabled></label>
+<label class="setting-row"><span>記録する詳しさ<span class="hint field-hint">不具合の調査時は「詳細」を選びます。</span></span><select id="logging-level" disabled><option value="error">エラーのみ</option><option value="warn">警告・エラー</option><option value="info">通常（接続・切断など）</option><option value="debug">詳細（接続失敗の調査用）</option><option value="trace">最詳細</option></select></label>
+<p id="logging-status" class="hint settings-feedback" role="status"></p>
+<div class="buttons"><button id="open-logs">ログフォルダを開く</button></div><p id="log-status" class="hint settings-feedback" role="status"></p>
+<details class="settings-details"><summary>ログの保存場所</summary><div class="disclosure-body"><p id="log-path" class="file-path">保存場所を確認中…</p></div></details>
+</div></div>
+<div class="settings-group"><h2>初期化</h2><div class="settings-group-body">
+<p class="hint">初期化すると、アプリが再起動します。元に戻せません。<br>キーボードの登録（Studio の解除後に行った登録）は残ります。</p>
+<div class="setting-row"><span>表示設定を初期化<span class="hint field-hint">プリセット、テーマ、キーマップの位置と大きさを初期状態に戻します。<br>コンボなどの表示用の定義は残ります。</span></span><button id="reset-display">初期化…</button></div>
+<div class="setting-row"><span>すべて初期化<span class="hint field-hint">表示設定に加えて、コンボなどの表示用の定義、接続したキーボードの記録、アプリの設定（ログイン時に起動など）も消します。</span></span><button id="reset-all">初期化…</button></div>
+<p id="reset-status" class="hint settings-feedback" role="status"></p>
+</div></div>
+<div class="settings-group"><h2>終了</h2><div class="settings-group-body"><p class="hint">設定窓を閉じても接続は続きます。</p>
+<footer class="app-footer"><button id="quit-app" class="text-button">アプリを終了</button><span class="footer-end"><button id="licenses" class="text-button">ライセンス</button><span id="version" aria-label="アプリのバージョン"></span></span></footer></div></div>
+</section>
+</div>
+<dialog id="picker"><h2>接続するキーボード</h2><p id="picker-status" class="hint"></p><div id="devices"></div><div class="dialog-footer"><button id="cancel-picker">キャンセル</button></div></dialog>
+<dialog id="licenses-dialog" class="licenses-dialog"><h2>ライセンス</h2><p class="hint">このアプリに入っているソフトウェアと、そのライセンスです。</p><pre id="licenses-text" class="licenses-text">読み込んでいます…</pre><div class="dialog-footer"><button id="close-licenses">閉じる</button></div></dialog><dialog id="help-dialog"><h2 id="help-title"></h2><div id="help-body"></div><div class="dialog-footer"><button id="close-help">閉じる</button></div></dialog>
+</main></body></html>

@@ -1,0 +1,9 @@
+{
+  "identifier": "gear",
+  "windows": [
+    "gear"
+  ],
+  "permissions": [
+    "core:event:default"
+  ]
+}

@@ -1,0 +1,15 @@
+[package]
+name = "keymap-viewer-linux-single-instance-tests"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+zbus = "=6.2.1"
+keyring = { version = "=3.6.3", features = ["sync-secret-service", "crypto-rust"] }
+dbus = "=0.9.10"
+
+[patch.crates-io]
+keyring = { path = "../../vendor/keyring" }

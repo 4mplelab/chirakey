@@ -1,0 +1,5 @@
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;user-select:none}body{display:flex;align-items:flex-start;justify-content:flex-end;gap:14px}.connection-controls,.display-controls{display:flex;gap:0}
+button{flex:none;width:28px;height:28px;box-sizing:border-box;border:0;border-radius:5px;background:transparent;color:var(--chrome-text,#fff);cursor:pointer;padding:7px}button:hover{background:transparent}button[aria-pressed=true]{color:var(--chrome-accent,#99d9ff)}button:focus-visible{outline:2px solid var(--chrome-accent,#9fdbff);outline-offset:-3px}button:disabled{cursor:wait}svg{width:14px;height:14px;display:block}
+.normal-window #adjust{display:none}#reload:disabled{opacity:.4;cursor:default}.busy svg{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+[hidden]{display:none!important}#adjust .done-icon{display:none}#adjust[aria-pressed=true] .start-icon{display:none}#adjust[aria-pressed=true] .done-icon{display:block}
+#connection .disconnect-icon{display:none}#connection.connected .connect-icon{display:none}#connection.connected .disconnect-icon{display:block}

@@ -1,0 +1,12 @@
+{
+  "productName": "Keymap Viewer Tauri Test",
+  "identifier": "works.simplelab.keyboard-viewer.tauri-test",
+  "bundle": {
+    "createUpdaterArtifacts": false
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": []
+    }
+  }
+}

@@ -1,0 +1,17 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {platforms} from './update-manifest.mjs';
+const platform=process.argv[2];if(!platforms.includes(platform))throw Error('Unsupported platform');
+const {version}=JSON.parse(fs.readFileSync('package.json','utf8'));
+const target={ 'darwin-aarch64':'aarch64-apple-darwin','darwin-x86_64':'x86_64-apple-darwin','windows-x86_64':'x86_64-pc-windows-msvc','linux-x86_64':'x86_64-unknown-linux-gnu'}[platform];
+const directory=process.argv[3]||`src-tauri/target/${target}/release/bundle`;
+const suffix=platform.startsWith('darwin')?'.app.tar.gz':platform.startsWith('windows')?'.exe':'.AppImage';
+const files=fs.readdirSync(directory,{recursive:true}).filter(file=>file.endsWith(suffix)&&fs.existsSync(path.join(directory,`${file}.sig`)));
+if(files.length!==1)throw Error(`Expected one signed updater file, got ${files.length}`);
+const manual=platform.startsWith('darwin')?files[0].slice(0,-'.app.tar.gz'.length)+'.app.zip':null;
+if(manual&&(!fs.existsSync(path.join(directory,manual))||!fs.statSync(path.join(directory,manual)).size))throw Error('Missing macOS manual-install ZIP');
+fs.mkdirSync('release-assets',{recursive:true});
+const name=`Chirakey-${version}-${platform}${suffix}`;
+for(const ext of ['','.sig'])fs.copyFileSync(path.join(directory,files[0]+ext),path.join('release-assets',name+ext));
+if(manual)fs.copyFileSync(path.join(directory,manual),path.join('release-assets',`Chirakey-${version}-${platform}.app.zip`));
+console.log(`Prepared ${platform}: ${name}`);

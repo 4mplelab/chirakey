@@ -1,0 +1,1 @@
+const {spawn}=require('node:child_process');const path=require('node:path');const binary=path.resolve(__dirname,'../src-tauri/target/debug',process.platform==='win32'?'keymap-viewer.exe':'keymap-viewer');const child=spawn(binary,[],{stdio:'inherit'});child.on('exit',code=>process.exitCode=code||0);

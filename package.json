@@ -1,0 +1,32 @@
+{
+  "name": "keymap-viewer",
+  "productName": "Chirakey",
+  "version": "0.20.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "keebline/packages/*"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "start": "tauri build --debug --no-bundle && node scripts/run.cjs",
+    "test": "node --test test/*.test.mjs test/*.test.cjs",
+    "package": "node scripts/package-desktop.mjs",
+    "tauri": "tauri",
+    "test:native": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "setup:mac-signing": "python3 scripts/macos-self-sign.py setup",
+    "check:performance": "node scripts/performance-check.mjs"
+  },
+  "dependencies": {
+    "@mdi/js": "7.4.47",
+    "@tauri-apps/api": "2.12.4",
+    "@zmkfirmware/zmk-studio-ts-client": "file:vendor/zmkfirmware-zmk-studio-ts-client-0.0.18.tgz",
+    "protobufjs": "7.6.6",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.12.4",
+    "vite": "7.3.8"
+  }
+}

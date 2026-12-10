@@ -1,0 +1,16 @@
+node_modules/
+dist/
+build/
+.runtime/
+test-results/
+.DS_Store
+src-tauri/target/
+src-tauri/gen/
+release-assets/
+*.key
+*.key.pub
+*.p12
+*.pfx
+__pycache__/
+extensions/*.pem
+extensions/*.crx

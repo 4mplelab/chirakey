@@ -1,0 +1,67 @@
+[package]
+name = "keymap-viewer"
+version = "0.20.0"
+license = "MIT"
+edition = "2021"
+description = "Firmware-neutral keyboard viewer"
+
+[lib]
+name = "keymap_viewer_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "=2.7.4", features = [] }
+cc = "1"
+
+[target.'cfg(target_os = "linux")'.build-dependencies]
+pkg-config = "0.3"
+
+[dependencies]
+tauri = { version = "=2.12.5", features = ["macos-private-api", "tray-icon"] }
+tauri-plugin-single-instance = "=2.3.7"
+tauri-plugin-autostart = "=2.7.0"
+tauri-plugin-updater = "=2.14.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+btleplug = "=0.11.8"
+serialport = "4.8"
+tokio = { version = "=1.54.1", features = ["full"] }
+futures = "0.3"
+uuid = { version = "1", features = ["v4", "serde"] }
+snow = { version = "=0.10.0", default-features = false, features = ["std", "use-chacha20poly1305", "use-curve25519", "use-getrandom", "use-sha2"] }
+zeroize = "1"
+sha2 = "0.10"
+keyring = "=3.6.3"
+dirs = "6"
+sysinfo = "0.37"
+tokio-tungstenite = "=0.26.2"
+
+[dev-dependencies]
+tempfile = "3"
+base64 = "=0.22.1"
+minisign-verify = "=0.3.0"
+
+[profile.release]
+strip = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "=3.6.3", features = ["apple-native"] }
+objc2 = "=0.6.5"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["NSWindow", "NSGraphics", "NSScreen", "NSEvent"] }
+
+# Pin the existing backend with a narrow CoreBluetooth known-device retrieval patch.
+[patch.crates-io]
+btleplug = { path = "../vendor/btleplug" }
+# GTK3 still requires glib 0.18. Backport its upstream safety fix and replace
+# the unmaintained proc-macro-error without changing the GTK ABI.
+glib = { path = "../vendor/glib" }
+glib-macros = { path = "../vendor/glib-macros" }
+gtk3-macros = { path = "../vendor/gtk3-macros" }
+tauri-plugin-single-instance = { path = "../vendor/tauri-plugin-single-instance" }
+keyring = { path = "../vendor/keyring" }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+keyring = { version = "=3.6.3", features = ["windows-native"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+keyring = { version = "=3.6.3", features = ["sync-secret-service", "crypto-rust"] }

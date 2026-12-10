@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "Chirakey — ZMK 設定アプリ連携",
+  "description": "Chrome・Vivaldi・Edge 向け。ブラウザの ZMK 設定アプリ（4mple Keeb Studio・DYA Studio）でキーボードにつなぐ間、Chirakey の接続を一時停止し、終わったら再接続します。",
+  "version": "0.2.0",
+  "minimum_chrome_version": "111",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAq9iFCvvdr8nFnvFAIPEAYd1YQZgqd1gZhxxJwMTh3YMJChrYxk2RdhIK7RvwN0fw7cmQwOqflge1cUDxFnELpUC10CRnE4uvM79k6IJvSWLFG2qMjXiWhdH7J56/8yMAWdyHAY/WQHJ9sRWeom8Tndzj8H19TS18JK8iApy26/a9iVZFhOekpwbMxl9iz+ZK55v+n47rzzlWEdhsCvgvKzXU+TYmgbf+zpdIkzh2vSiszkW725/N8WySmfH6eNh/Te8rpK/balGgV9G3qeZIQUZ3/YeqoWvwU4Jlb9HKZ2zck4vtiidnCZ2Ms0CTkHbCOvl1QZbXF6e/LFSNmKmaxQIDAQAB",
+  "permissions": [
+    "nativeMessaging"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Chirakey — ZMK 設定アプリ連携"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://studio.dya.cormoran.works/*"
+      ],
+      "js": [
+        "page.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://studio.dya.cormoran.works/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}
