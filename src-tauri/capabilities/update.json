@@ -1,0 +1,9 @@
+{
+  "identifier": "update",
+  "windows": [
+    "update"
+  ],
+  "permissions": [
+    "core:event:default"
+  ]
+}

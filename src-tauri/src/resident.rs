@@ -74,7 +74,7 @@ pub fn setup(app: &tauri::App, state: &Arc<AppState>) -> tauri::Result<()> {
     let visible = CheckMenuItem::with_id(
         app,
         "visible",
-        "キーマップを表示",
+        &crate::shortcut::menu_label(app.handle()),
         true,
         state.options.lock().unwrap().enabled,
         None::<&str>,
@@ -101,7 +101,14 @@ pub fn setup(app: &tauri::App, state: &Arc<AppState>) -> tauri::Result<()> {
     *state.tray_reload.lock().unwrap() = Some(reload);
     *state.device_menu.lock().unwrap() = Some(devices);
     TrayIconBuilder::with_id("keymap-viewer")
-        .icon(icon())
+        // Windows' notification area shows the app's own icon; the macOS menu bar keeps the template.
+        .icon(if cfg!(target_os = "macos") {
+            icon()
+        } else {
+            app.default_window_icon()
+                .map(|i| i.clone().to_owned())
+                .unwrap_or_else(icon)
+        })
         .icon_as_template(cfg!(target_os = "macos"))
         .tooltip(&app_label)
         .menu(&menu)

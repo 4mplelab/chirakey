@@ -1,0 +1,13 @@
+body{background:var(--surface);overflow:hidden}
+.prompt{padding:18px 20px 16px}
+.prompt-head{display:flex;align-items:center;gap:12px}.prompt-icon{width:40px;height:40px;flex:none}
+h1{font-size:14px;font-weight:650;margin:0}
+.versions{display:flex;align-items:center;gap:6px;margin:2px 0 0;font-size:11.5px;color:var(--muted)}.versions svg{width:14px;height:10px}
+.chip{border-radius:4px;padding:0 6px;background:var(--status)}.chip-new{background:var(--accent);color:var(--accent-text);font-weight:600}
+.notes-toggle{width:100%;margin-top:16px;display:flex;align-items:center;gap:8px;min-height:36px;border-radius:8px;background:var(--page);text-align:left}
+.notes-toggle svg{width:10px;height:10px;flex:none;transition:transform .15s}.notes-toggle[aria-expanded=true] svg{transform:rotate(90deg)}
+.notes-toggle .label{font-size:10.5px;font-weight:600;letter-spacing:.12em;color:#b42318}html[data-theme=dark] .notes-toggle .label{color:#f08a8a}
+.notes-toggle .title{flex:1}.notes-toggle .count{font-size:11px;color:var(--muted)}
+.notes{margin:6px 0 0;padding:10px 12px 10px 28px;max-height:200px;overflow:auto;background:var(--page);border:1px solid var(--border);border-radius:8px;font-size:11.5px;line-height:1.7}
+.prompt-foot{display:flex;align-items:center;gap:7px;margin-top:14px}.prompt-foot .hint{flex:1;margin:0;font-size:11px}
+progress{display:block;width:100%;margin-top:10px}

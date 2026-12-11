@@ -1,5 +1,22 @@
 import './host.mjs';
 
+const KEY=/^(Key[A-Z]|Digit[0-9]|F([1-9]|1[0-9]|2[0-4])|Space|Arrow(Up|Down|Left|Right)|Minus|Equal|BracketLeft|BracketRight|Backslash|Semicolon|Quote|Comma|Period|Slash|Backquote)$/;
+const ARROWS={ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→'};
+/** A recorded key as the app saves it ("Control+Alt+KeyK"), or a reason it can't be used. */
+export function shortcutFromEvent(event){
+ if(!KEY.test(event.code))return{error:'このキーは使えません。文字・数字・F1〜F24 などのキーを選んでください。'};
+ const modifiers=[event.ctrlKey&&'Control',event.altKey&&'Alt',event.shiftKey&&'Shift',event.metaKey&&'Super'].filter(Boolean);
+ if(!/^F\d/.test(event.code)&&!modifiers.some(m=>m!=='Shift'))return{error:'control・option（Alt）・command（Win）のどれかと組み合わせてください。'};
+ return{value:[...modifiers,event.code].join('+')};
+}
+/** ⌃⌥K on macOS, Ctrl+Alt+K on Windows. */
+export function formatShortcut(value,platform){
+ if(!value)return'なし';
+ const parts=value.split('+'),code=parts.pop(),key=ARROWS[code]||code.replace(/^(Key|Digit)/,'');
+ const mac={Control:'⌃',Alt:'⌥',Shift:'⇧',Super:'⌘'},other={Control:'Ctrl',Alt:'Alt',Shift:'Shift',Super:'Win'};
+ return platform==='macos'?parts.map(p=>mac[p]||p).join('')+key:[...parts.map(p=>other[p]||p),key].join('+');
+}
+
 // The settings window owns the display presets, so it resets them before the app resets its own files.
 const resetProfiles=async scope=>{const {profileStore}=await import('./appearance-runtime.mjs');await profileStore.resetAll({keepDefinitions:scope==='display'});};
 export async function setupSystemSettings({document,viewer,confirm=globalThis.confirm,setInterval=globalThis.setInterval,resetDisplay=resetProfiles}){
@@ -11,18 +28,19 @@ export async function setupSystemSettings({document,viewer,confirm=globalThis.co
   $('tray-label').textContent=value.platform==='macos'?'メニューバーに表示':value.platform==='windows'?'通知領域に表示':'システムトレイに表示';
   $('tray-hint').textContent=value.platform==='macos'?'OFFのときはDockから設定を開けます。':'OFFのときはタスクバーから設定を開けます。';
   for(const[id,key]of fields){$(id).checked=value[key];$(id).disabled=false;}
+  if($('shortcut-record')){$('shortcut-record').textContent=formatShortcut(value.displayShortcut,value.platform);for(const id of ['shortcut-record','shortcut-clear','shortcut-default'])$(id).disabled=false;$('shortcut-clear').disabled=!value.displayShortcut;$('shortcut-default').disabled=value.displayShortcut===value.defaultShortcut;if(value.shortcutError)$('shortcut-status').textContent=value.shortcutError;}
   const logging=value.logging||{enabled:true,level:'info'};$('logging-enabled').checked=logging.enabled;$('logging-enabled').disabled=loggingBusy;$('logging-level').value=logging.level;$('logging-level').disabled=loggingBusy||!logging.enabled;
  }
  function updateBusy(value){busy=value;$('check-update').disabled=value;$('install-update').disabled=value;}
- async function check(){
+ async function check(automatic=false){
   if(busy)return;updateBusy(true);available=false;$('install-update').hidden=true;updateStatus.textContent='更新を確認しています…';$('update-notes').hidden=true;
-  try{const result=await viewer.checkUpdate();available=result.status==='available';updateStatus.textContent=result.message;$('install-update').hidden=!available;$('update-notes').textContent=result.notes||'';$('update-notes').hidden=!result.notes;}
+  try{const result=await viewer.checkUpdate();available=result.status==='available';updateStatus.textContent=result.message;if(available&&automatic)void viewer.promptUpdate?.().catch(console.error);$('install-update').hidden=!available;$('update-notes').textContent=result.notes||'';$('update-notes').hidden=!result.notes;}
   catch(error){updateStatus.textContent=String(error.message||error);}
   finally{updateBusy(false);}
  }
  for(const[id,key]of fields)$(id).onchange=async()=>{
   const node=$(id),feedback=id==='auto-check-updates'?$('update-preference-status'):status;node.disabled=true;feedback.textContent='';
-  try{render(await viewer.setSystemSetting(key,node.checked));if(key==='automaticUpdates'&&preferences.automaticUpdates)void check();}
+  try{render(await viewer.setSystemSetting(key,node.checked));if(key==='automaticUpdates'&&preferences.automaticUpdates)void check(true);}
   catch(error){feedback.textContent=String(error.message||error);try{render(await viewer.systemSettings());}catch{}node.disabled=false;}
  };
  const saveLogging=async()=>{
@@ -31,7 +49,24 @@ export async function setupSystemSettings({document,viewer,confirm=globalThis.co
   catch(error){loggingBusy=false;render(preferences);$('logging-status').textContent=String(error.message||error);}
  };
  $('logging-enabled').onchange=saveLogging;$('logging-level').onchange=saveLogging;
- $('check-update').onclick=check;
+ $('check-update').onclick=()=>check();
+ // The shortcut field: click, then press the keys. Esc or clicking away keeps the old one.
+ const record=$('shortcut-record'),shortcutStatus=$('shortcut-status');let recording=false;
+ const saveShortcut=async value=>{shortcutStatus.textContent='';try{render(await viewer.setShortcut(value));}catch(error){shortcutStatus.textContent=String(error.message||error);await viewer.recordShortcut?.(false).catch(console.error);}};
+ const stopRecording=async()=>{if(!recording)return;recording=false;record.classList.remove('recording');record.textContent=formatShortcut(preferences?.displayShortcut,preferences?.platform);await viewer.recordShortcut?.(false).catch(console.error);};
+ if(record){
+  record.onclick=async()=>{if(recording)return;recording=true;record.classList.add('recording');record.textContent='キーを押してください…';shortcutStatus.textContent='';await viewer.recordShortcut?.(true).catch(console.error);};
+  record.addEventListener('keydown',async event=>{
+   if(!recording)return;event.preventDefault();event.stopPropagation();
+   if(event.key==='Escape'){await stopRecording();return;}
+   if(['Control','Alt','Shift','Meta'].includes(event.key))return;
+   const result=shortcutFromEvent(event);if(result.error){shortcutStatus.textContent=result.error;return;}
+   recording=false;record.classList.remove('recording');await saveShortcut(result.value);
+  });
+  record.addEventListener('blur',()=>void stopRecording());
+  $('shortcut-clear').onclick=()=>saveShortcut('');
+  $('shortcut-default').onclick=()=>saveShortcut(preferences.defaultShortcut);
+ }
  $('install-update').onclick=async()=>{
   if(busy||!available||!confirm('更新を適用してアプリを再起動します。キーボードには再起動後に接続し直します。'))return;
   updateBusy(true);$('update-progress').hidden=false;$('update-progress').removeAttribute('value');updateStatus.textContent='更新をダウンロードしています…';
@@ -46,7 +81,7 @@ export async function setupSystemSettings({document,viewer,confirm=globalThis.co
   catch(error){$('reset-status').textContent=`初期化できませんでした：${error.message||error}`;for(const button of ['reset-display','reset-all'])$(button).disabled=false;}
  };
  $('quit-app').onclick=()=>viewer.quit().catch(error=>{status.textContent=String(error.message||error);});
- try{render(await viewer.systemSettings());updateBusy(false);updateStatus.textContent='「今すぐ確認」で更新を確認できます。';if(preferences.automaticUpdates)void check();setInterval(()=>{if(preferences.automaticUpdates)void check();},6*60*60*1000);}
+ try{render(await viewer.systemSettings());updateBusy(false);updateStatus.textContent='「今すぐ確認」で更新を確認できます。';if(preferences.automaticUpdates)void check(true);setInterval(()=>{if(preferences.automaticUpdates)void check(true);},6*60*60*1000);}
  catch(error){status.textContent=String(error.message||error);updateStatus.textContent='アプリ設定を読み込めませんでした。';}
  return{check};
 }

@@ -4,11 +4,11 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 async function fixture({platform='macos',automaticUpdates=false}={}){
  const nodes=new Map(),writes=[],calls={check:0,install:0,quit:0};
- const node=id=>{if(!nodes.has(id))nodes.set(id,{disabled:true,hidden:true,removeAttribute(key){delete this[key];}});return nodes.get(id);};
- let prefs={platform,trayVisible:true,launchAtLogin:false,automaticUpdates,logging:{enabled:true,level:'info'}},failWrite=false,failInstall=false,progress,interval,answer=true,result={status:'unavailable',message:'配布先が未公開です。'};
- const viewer={setLogging:async value=>{writes.push(['logging',value]);if(failWrite)throw Error('ログ設定を保存できません');prefs.logging={...value};return{...prefs};},systemSettings:async()=>({...prefs}),setSystemSetting:async(key,value)=>{writes.push([key,value]);if(failWrite)throw Error('OSの変更に失敗');prefs[key]=value;return{...prefs};},checkUpdate:async()=>{calls.check++;return result;},installUpdate:async()=>{calls.install++;if(failInstall)throw Error('署名が一致しません');},quit:async()=>{calls.quit++;},onUpdateProgress:async fn=>progress=fn};
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{disabled:true,hidden:true,removeAttribute(key){delete this[key];},classList:{add(){},remove(){}},listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}});return nodes.get(id);};
+ let prefs={platform,trayVisible:true,launchAtLogin:false,automaticUpdates,logging:{enabled:true,level:'info'},displayShortcut:'Control+Alt+KeyK',defaultShortcut:'Control+Alt+KeyK'},failWrite=false,failInstall=false,progress,interval,answer=true,result={status:'unavailable',message:'配布先が未公開です。'};
+ const viewer={setLogging:async value=>{writes.push(['logging',value]);if(failWrite)throw Error('ログ設定を保存できません');prefs.logging={...value};return{...prefs};},systemSettings:async()=>({...prefs}),setSystemSetting:async(key,value)=>{writes.push([key,value]);if(failWrite)throw Error('OSの変更に失敗');prefs[key]=value;return{...prefs};},checkUpdate:async()=>{calls.check++;return result;},promptUpdate:async()=>{calls.prompt=(calls.prompt||0)+1;},setShortcut:async value=>{writes.push(['shortcut',value]);if(value==='Taken')throw Error('ほかのアプリが使っているため');prefs.displayShortcut=value;return{...prefs};},recordShortcut:async active=>{writes.push(['recording',active]);},installUpdate:async()=>{calls.install++;if(failInstall)throw Error('署名が一致しません');},quit:async()=>{calls.quit++;},onUpdateProgress:async fn=>progress=fn};
  const document={querySelector:selector=>node(selector.slice(1)),documentElement:{dataset:{}}};
- const code=fs.readFileSync(new URL('../apps/viewer/renderer/system-settings.mjs',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace('export async function','async function');
+ const code=fs.readFileSync(new URL('../apps/viewer/renderer/system-settings.mjs',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace(/^export /gm,'');
  await vm.runInNewContext(`(async()=>{${code}\nreturn setupSystemSettings({document,viewer,confirm:()=>answer(),setInterval:fn=>interval(fn)});})()`,{document,viewer,answer:()=>answer,interval:fn=>interval=fn});
  return{node,writes,calls,document,progress:value=>progress(value),periodic:()=>interval(),failWrite:()=>failWrite=true,failInstall:()=>failInstall=true,answer:value=>answer=value,result:value=>result=value};
 }
@@ -37,4 +37,30 @@ test('logging output and threshold save independently and failed saves restore p
  f.node('logging-level').value='debug';await f.node('logging-level').onchange();assert.deepEqual(JSON.parse(JSON.stringify(f.writes.at(-1))),['logging',{enabled:true,level:'debug'}]);
  f.node('logging-enabled').checked=false;await f.node('logging-enabled').onchange();assert.equal(f.node('logging-level').disabled,true);assert.match(f.node('logging-status').textContent,/出力を停止/);
  f.failWrite();f.node('logging-enabled').checked=true;await f.node('logging-enabled').onchange();assert.equal(f.node('logging-enabled').checked,false);assert.equal(f.node('logging-level').value,'debug');assert.match(f.node('logging-status').textContent,/保存できません/);
+});
+
+const helpers=()=>{const code=fs.readFileSync(new URL('../apps/viewer/renderer/system-settings.mjs',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace(/^export /gm,'').replace(/^if\(globalThis.*$/m,'');return vm.runInNewContext(`${code}\n({shortcutFromEvent,formatShortcut})`,{});};
+test('shortcuts read the same on both OSes and need a modifier',()=>{
+ const {shortcutFromEvent,formatShortcut}=helpers();
+ assert.equal(formatShortcut('Control+Alt+KeyK','macos'),'⌃⌥K');assert.equal(formatShortcut('Control+Alt+KeyK','windows'),'Ctrl+Alt+K');
+ assert.equal(formatShortcut('Control+Shift+Super+ArrowUp','macos'),'⌃⇧⌘↑');assert.equal(formatShortcut('','windows'),'なし');
+ assert.equal(shortcutFromEvent({code:'KeyK',ctrlKey:true,altKey:true}).value,'Control+Alt+KeyK');
+ assert.equal(shortcutFromEvent({code:'F9'}).value,'F9');
+ assert.match(shortcutFromEvent({code:'KeyK',shiftKey:true}).error,/組み合わせ/);
+ assert.match(shortcutFromEvent({code:'IntlYen',ctrlKey:true}).error,/使えません/);
+});
+test('the shortcut field records keys, lets go while listening and keeps the old one on failure',async()=>{
+ const f=await fixture({platform:'windows'});const record=f.node('shortcut-record');
+ assert.equal(record.textContent,'Ctrl+Alt+K');assert.equal(f.node('shortcut-default').disabled,true);
+ await record.onclick();assert.deepEqual(f.writes.at(-1),['recording',true]);
+ await record.listeners.keydown({code:'KeyJ',key:'j',ctrlKey:true,shiftKey:true,preventDefault(){},stopPropagation(){}});
+ assert.deepEqual(f.writes.at(-1),['shortcut','Control+Shift+KeyJ']);assert.equal(record.textContent,'Ctrl+Shift+J');assert.equal(f.node('shortcut-default').disabled,false);
+ await f.node('shortcut-clear').onclick();assert.equal(record.textContent,'なし');
+ await f.node('shortcut-default').onclick();assert.equal(record.textContent,'Ctrl+Alt+K');
+ await record.onclick();await record.listeners.keydown({key:'Escape',code:'Escape',preventDefault(){},stopPropagation(){}});assert.deepEqual(f.writes.at(-1),['recording',false]);assert.equal(record.textContent,'Ctrl+Alt+K');
+});
+test('only the background check opens the update window',async()=>{
+ const f=await fixture();f.result({status:'available',message:'1.0.1 を利用できます。'});
+ await f.node('check-update').onclick();assert.equal(f.calls.prompt,undefined);
+ const auto=f.node('auto-check-updates');auto.checked=true;await auto.onchange();await new Promise(resolve=>setImmediate(resolve));assert.equal(f.calls.prompt,1);
 });

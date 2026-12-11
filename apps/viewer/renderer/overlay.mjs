@@ -14,6 +14,9 @@ import {validateSnapshot,bounds,validBatteries,batteryText} from '@4mplelab/keeb
 const $=s=>document.querySelector(s),nodes=[],pressed=new Map(),timers=new Map();let snapshot=null,activeLayer=null,layerState=null,options={},status='off',live=false,editing=false,input=null,message='',connectionPhase=null;
 const controls=bindViewControls(document,{toggleConnection:()=>window.keymapView.toggleConnection(),reload:()=>window.keymapView.reload(),openSettings:anchor=>window.keymapView.openSettings(anchor),switchKeyboard:()=>window.keymapView.keyboardMenu()});
 window.keymapView.onReload?.(controls.updateReload);
+// 「更新あり」 sits next to the connection state and opens the update window.
+const updateBadge=$('#update-indicator');
+if(updateBadge){window.keymapView.onUpdateState?.(available=>{updateBadge.hidden=!available;});void window.keymapView.updateState?.().then(available=>{updateBadge.hidden=!available;}).catch(console.error);updateBadge.addEventListener('click',()=>void window.keymapView.openUpdate?.().catch(console.error));}
 window.keymapView.onConnection?.(value=>{controls.updateConnection(value);const phase=value.phase??null;if(phase!==connectionPhase){connectionPhase=phase;render();}});
 function clearKeys(){for(const timer of timers.values())clearTimeout(timer);timers.clear();pressed.clear();for(const node of nodes)node.group.classList.remove('pressed');}
 function key(position,down){if(options.highlight===false)return;const node=nodes[position];if(!node)return;clearTimeout(timers.get(position));timers.delete(position);node.group.classList.toggle('pressed',down);if(down){pressed.set(position,Date.now());if(!layerState)timers.set(position,setTimeout(()=>key(position,false),2000));}else pressed.delete(position);}
@@ -46,6 +49,7 @@ function render(){
  const indicator=indicatorState({status,live,snapshot,options,input,message,connectionPhase});
  const badge=$('#status-indicator');badge.hidden=!indicator;
  if(indicator){$('#status-text').textContent=indicator.text;badge.title=indicator.label;badge.setAttribute('aria-label',indicator.label);if(badge.dataset){badge.dataset.kind=indicator.kind;badge.dataset.surface=chromeColors(style.background).text==='#202124'?'light':'dark';}}
+ if(updateBadge?.dataset)updateBadge.dataset.surface=chromeColors(style.background).text==='#202124'?'light':'dark';
  $('#hint').textContent=adjusting?'上部をドラッグして移動・右下でサイズ変更。調整アイコンをもう一度押すと終了':'';
  panelStyle($('.panel'),{...style,backgroundOpacity:opacity>=1?1:style.backgroundOpacity*opacity});document.querySelector('header').hidden=!style.showHeader&&!adjusting;$('#hint').hidden=!adjusting;
  if(layer&&shownLayer!==layer){shownLayer=layer;nodes.forEach((node,i)=>paintKey(node,presentation(snapshot,index,i,style,layerState,currentLayout()),style));comboGroup?.remove();comboGroup=null;const items=comboLayouts[index]||[],combos=items.length?createCombos(items,snapshot.keys,style):{shapes:[]};if(combos.shapes.length){comboGroup=combos.group;$('#keys').append(comboGroup);}}

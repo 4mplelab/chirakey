@@ -51,6 +51,8 @@ pub struct Preferences {
     pub known_targets: Vec<SavedTarget>,
     pub resume_after_update: bool,
     pub auto_connect: bool,
+    /// Shows and hides the keymap from any app ("" = none).
+    pub display_shortcut: String,
 }
 impl Default for Preferences {
     fn default() -> Self {
@@ -62,6 +64,7 @@ impl Default for Preferences {
             known_targets: Vec::new(),
             resume_after_update: false,
             auto_connect: true,
+            display_shortcut: crate::shortcut::DEFAULT.into(),
         }
     }
 }
@@ -69,6 +72,8 @@ pub struct Settings {
     path: PathBuf,
     pub values: Mutex<Preferences>,
     change: tokio::sync::Mutex<()>,
+    /// Why the saved shortcut couldn't be registered at launch.
+    pub shortcut_error: Mutex<Option<String>>,
 }
 fn save(path: &Path, value: &Preferences) -> Result<(), String> {
     std::fs::create_dir_all(path.parent().ok_or("設定の保存先がありません")?)
@@ -99,12 +104,21 @@ impl Settings {
             path,
             values: Mutex::new(values),
             change: tokio::sync::Mutex::new(()),
+            shortcut_error: Mutex::new(None),
         })
     }
     pub async fn set_update_resume(&self, resume: bool) -> Result<(), String> {
         let _change = self.change.lock().await;
         let mut next = self.values.lock().unwrap().clone();
         next.resume_after_update = resume;
+        save(&self.path, &next)?;
+        *self.values.lock().unwrap() = next;
+        Ok(())
+    }
+    pub async fn set_shortcut(&self, value: String) -> Result<(), String> {
+        let _change = self.change.lock().await;
+        let mut next = self.values.lock().unwrap().clone();
+        next.display_shortcut = value;
         save(&self.path, &next)?;
         *self.values.lock().unwrap() = next;
         Ok(())
@@ -118,8 +132,11 @@ pub struct View {
     launch_at_login: bool,
     logging: diagnostics::LogOptions,
     platform: &'static str,
+    display_shortcut: String,
+    default_shortcut: &'static str,
+    shortcut_error: Option<String>,
 }
-fn view(app: &tauri::AppHandle, settings: &Settings) -> Result<View, String> {
+pub fn view(app: &tauri::AppHandle, settings: &Settings) -> Result<View, String> {
     let value = settings.values.lock().unwrap().clone();
     Ok(View {
         tray_visible: value.tray_visible,
@@ -127,6 +144,9 @@ fn view(app: &tauri::AppHandle, settings: &Settings) -> Result<View, String> {
         launch_at_login: app.autolaunch().is_enabled().map_err(|e| e.to_string())?,
         logging: value.logging,
         platform: std::env::consts::OS,
+        display_shortcut: value.display_shortcut,
+        default_shortcut: crate::shortcut::DEFAULT,
+        shortcut_error: settings.shortcut_error.lock().unwrap().clone(),
     })
 }
 pub fn tray_visible(app: &tauri::AppHandle) -> bool {

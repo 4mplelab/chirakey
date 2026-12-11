@@ -164,7 +164,9 @@ def create_archives(bundle):
     manual = bundle.with_suffix('.app.zip')
     with tempfile.TemporaryDirectory(prefix='.keymap-archives-', dir=bundle.parent) as temporary:
         packed = Path(temporary)
-        run(['tar', '-czf', packed / archive.name, '-C', bundle.parent, bundle.name])
+        # Without --no-mac-metadata, macOS tar adds AppleDouble files (._Chirakey.app) for extended
+        # attributes such as com.apple.provenance, and the updater fails to unpack them.
+        run(['tar', '--no-mac-metadata', '-czf', packed / archive.name, '-C', bundle.parent, bundle.name])
         run(['ditto', '-c', '-k', '--sequesterRsrc', '--keepParent', bundle, packed / manual.name])
         os.replace(packed / archive.name, archive)
         os.replace(packed / manual.name, manual)

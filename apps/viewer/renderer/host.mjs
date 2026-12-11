@@ -6,11 +6,12 @@ import {getCurrentWindow} from '@tauri-apps/api/window';
 if(!window.viewer&&!window.keymapView){
  const overlay=getCurrentWindow().label==='overlay';
  if(overlay){
-  let receive,reload,connection;
-  window.keymapView={toggleConnection:()=>invoke('connection_toggle'),onConnection:listener=>connection=listener,saveViewport:value=>invoke('viewport_change',{value}),reload:()=>invoke('reload_keymap'),onReload:listener=>reload=listener,openSettings:anchor=>invoke('open_settings',{anchor:anchor??null}),keyboardMenu:()=>invoke('keyboard_menu'),onData:listener=>{receive=listener;void invoke('overlay_ready');},adjust:value=>value.mode==='move'?getCurrentWindow().startDragging():invoke('adjust',{action:value.action,x:value.x??null,y:value.y??null})};
+  let receive,reload,connection,updateState;
+  window.keymapView={toggleConnection:()=>invoke('connection_toggle'),onConnection:listener=>connection=listener,saveViewport:value=>invoke('viewport_change',{value}),reload:()=>invoke('reload_keymap'),onReload:listener=>reload=listener,openSettings:anchor=>invoke('open_settings',{anchor:anchor??null}),keyboardMenu:()=>invoke('keyboard_menu'),updateState:()=>invoke('update_state'),onUpdateState:listener=>updateState=listener,openUpdate:()=>invoke('update_prompt',{automatic:false}),onData:listener=>{receive=listener;void invoke('overlay_ready');},adjust:value=>value.mode==='move'?getCurrentWindow().startDragging():invoke('adjust',{action:value.action,x:value.x??null,y:value.y??null})};
   await listen('keymap:data',event=>receive?.(event.payload));
   await listen('viewer:reload',event=>reload?.(event.payload));
   await listen('viewer:connection',event=>connection?.(event.payload));
+  await listen('app:update-state',event=>updateState?.(event.payload));
  }else{
   getVersion().then(version=>{document.querySelector('#version').textContent=`v${version}`;}).catch(error=>{document.querySelector('#version').textContent='バージョン取得失敗';console.error(error);});
   let commands,placement,visibility,reload,picker,pending,viewport;
@@ -22,7 +23,7 @@ if(!window.viewer&&!window.keymapView){
   await listen('viewer:reload',event=>reload?.(event.payload));
   let events=Promise.resolve();
   window.viewer={
-   systemSettings:()=>invoke('app_settings_read'),setLogging:value=>invoke('diagnostic_settings_write',{value}),setSystemSetting:(field,enabled)=>invoke('app_settings_write',{field,enabled}),rememberTarget:target=>invoke('remember_target',{target}),previousTarget:()=>invoke('previous_target'),connectionState:value=>invoke('connection_state',{value}),startupTarget:()=>invoke('startup_target'),quit:()=>invoke('quit_app'),resetSettings:scope=>invoke('reset_settings',{scope}),knownTargets:()=>invoke('known_targets'),forgetTarget:id=>invoke('forget_target',{id}),renameTarget:(id,alias)=>invoke('rename_target',{id,alias}),checkUpdate:()=>invoke('check_update'),installUpdate:()=>invoke('install_update'),onUpdateProgress:listener=>listen('app:update-progress',event=>listener(event.payload)),
+   systemSettings:()=>invoke('app_settings_read'),setLogging:value=>invoke('diagnostic_settings_write',{value}),setSystemSetting:(field,enabled)=>invoke('app_settings_write',{field,enabled}),rememberTarget:target=>invoke('remember_target',{target}),previousTarget:()=>invoke('previous_target'),connectionState:value=>invoke('connection_state',{value}),startupTarget:()=>invoke('startup_target'),quit:()=>invoke('quit_app'),resetSettings:scope=>invoke('reset_settings',{scope}),knownTargets:()=>invoke('known_targets'),forgetTarget:id=>invoke('forget_target',{id}),renameTarget:(id,alias)=>invoke('rename_target',{id,alias}),checkUpdate:()=>invoke('check_update'),promptUpdate:()=>invoke('update_prompt',{automatic:true}),setShortcut:value=>invoke('shortcut_write',{value}),recordShortcut:active=>invoke('shortcut_recording',{active}),installUpdate:()=>invoke('install_update'),onUpdateProgress:listener=>listen('app:update-progress',event=>listener(event.payload)),
    openConversionDocs:()=>invoke('open_conversion_docs'),
    log:value=>invoke('diagnostic_log',{value}),logPath:()=>invoke('diagnostic_path'),revealLogs:()=>invoke('diagnostic_reveal'),
    event:value=>{events=events.catch(console.error).then(()=>invoke('source_event',{value}));},

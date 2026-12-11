@@ -65,7 +65,7 @@ pub fn theme_read(
     window: WebviewWindow,
     state: State<'_, Arc<AppState>>,
 ) -> Result<Preference, String> {
-    if !["main", "overlay", "gear"].contains(&window.label()) {
+    if !["main", "overlay", "gear", "update"].contains(&window.label()) {
         return Err("Invalid window".into());
     }
     Ok(*state.theme.lock().unwrap())

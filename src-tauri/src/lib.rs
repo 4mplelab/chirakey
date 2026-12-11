@@ -21,6 +21,7 @@ mod secure;
 mod studio_ws;
 mod theme;
 mod transport;
+mod shortcut;
 mod updates;
 mod window;
 use coordination::Gate;
@@ -416,6 +417,7 @@ pub fn run() {
                 .build(),
         )
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(shortcut::plugin())
         .manage(secure::Manager::default())
         .manage(keyboard_layout::Layout::default())
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
@@ -517,6 +519,7 @@ pub fn run() {
             window::apply_options(app.handle(), &state, options)?;
             resident::setup(app, &state)?;
             app_settings::apply_tray(app.handle(), app_settings::tray_visible(app.handle()))?;
+            shortcut::apply_saved(app.handle());
             // With no tray, keep an entry point in the taskbar even at resident startup.
             #[cfg(not(target_os = "macos"))]
             if !app_settings::tray_visible(app.handle()) {
@@ -590,6 +593,13 @@ pub fn run() {
             app_settings::quit_app,
             updates::check_update,
             updates::install_update,
+            updates::update_prompt,
+            updates::update_info,
+            updates::update_fit,
+            updates::update_state,
+            updates::update_dismiss,
+            shortcut::shortcut_write,
+            shortcut::shortcut_recording,
             diagnostics::diagnostic_log,
             diagnostics::diagnostic_path,
             diagnostics::diagnostic_reveal,
@@ -626,6 +636,20 @@ pub fn run() {
         ])
         .on_window_event(|window, event| {
             let app = window.app_handle();
+            if window.label() == "update" {
+                match event {
+                    tauri::WindowEvent::CloseRequested { api, .. } => {
+                        api.prevent_close();
+                        app.state::<updates::Updates>().dismiss();
+                        let _ = window.hide();
+                    }
+                    tauri::WindowEvent::Resized(_) => {
+                        let _ = updates::place_prompt(app, window);
+                    }
+                    _ => {}
+                }
+                return;
+            }
             let Some(state) = app.try_state::<Arc<AppState>>() else {
                 return;
             };

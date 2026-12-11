@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import stat
 import sys
+import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -51,6 +52,21 @@ class MacPackagingTests(unittest.TestCase):
                     packaging.run([*args, '-C', output] if name == 'tar' else [*args, output])
                     self.assertEqual(bundle_contents(output / bundle.name), expected)
             self.assertEqual(bundle_contents(bundle), expected)
+
+    def test_update_archive_has_no_appledouble_files(self):
+        # The updater can't unpack ._ files, which macOS tar makes for extended attributes.
+        with tempfile.TemporaryDirectory() as temporary:
+            bundle = Path(temporary) / 'Example.app'
+            binary = bundle / 'Contents/MacOS/viewer'
+            binary.parent.mkdir(parents=True)
+            binary.write_bytes(b'executable bytes')
+            packaging.run(['xattr', '-w', 'com.example.note', 'x', bundle])
+            packaging.run(['xattr', '-w', 'com.example.note', 'x', binary])
+            archive, _ = packaging.create_archives(bundle)
+            with tarfile.open(archive) as packed:
+                names = packed.getnames()
+            self.assertIn('Example.app/Contents/MacOS/viewer', names)
+            self.assertEqual([n for n in names if Path(n).name.startswith('._')], [])
 
     def test_packaging_failure_keeps_previous_archives(self):
         with tempfile.TemporaryDirectory() as temporary:

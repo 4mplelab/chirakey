@@ -45,3 +45,5 @@ header { padding-right:130px; }
 .battery-item{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.battery-item+.battery-item{margin-left:12px}.battery-icon{display:inline-block;width:22px;height:15px;flex:none;vertical-align:middle}.battery-low .battery-icon{color:#f19b65}
 
 #window-controls .connection-controls,#window-controls .display-controls{display:flex;gap:0}
+
+#update-indicator{display:inline-flex;align-items:center;gap:5px;min-height:20px;border:0;background:none;padding:2px 0;color:#81beff;font:inherit;font-size:11px;cursor:pointer;white-space:nowrap}#update-indicator[data-surface=light]{color:#1766a6}#update-indicator svg{display:block;width:16px;height:16px;flex:none}#update-indicator:focus-visible{outline:2px solid var(--chrome-accent,#72c6ff);outline-offset:2px}
