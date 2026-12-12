@@ -4,7 +4,7 @@ import {compositeFor,compositeText,categoryFor,applyDisplayRules} from '@4mplela
 // Pure display settings shared by the overlay and the preferences preview.
 const positions=['center','top','bottom','left','right'];
 const hasCustomColors=raw=>['background','keyFill','keyStroke','pressedFill','pressedStroke','inheritedColor'].some(k=>/^#[0-9a-f]{6}$/i.test(raw[k]||''))||['tap','hold','shifted'].some(k=>/^#[0-9a-f]{6}$/i.test(raw[k]?.color||''))||['fill','stroke','color'].some(k=>/^#[0-9a-f]{6}$/i.test(raw.combo?.[k]||''))||Object.values(raw.categoryColors||{}).some(v=>/^#[0-9a-f]{6}$/i.test(v));
-export const defaults={background:'auto',backgroundOpacity:1,keyFill:'auto',keyOpacity:1,keyStroke:'auto',strokeWidth:2,radius:8,padding:4,pressedFill:'auto',pressedStroke:'auto',font:'system',showHeader:true,showHint:true,tap:{position:'center',size:24,color:'auto',opacity:1},hold:{position:'top',size:12,color:'auto',opacity:0.8},shifted:{position:'bottom',size:12,color:'auto',opacity:0.8},transparentMode:'symbol',transparentLabel:'▽',referenceLayer:0,inheritedColor:'auto',inheritedOpacity:0.45,symbols:false,useSystemLayout:false,rules:[],replacements:[],combo:{enabled:true,lines:'auto',width:44,height:32,size:16,opacity:1,fill:'auto',stroke:'auto',color:'auto',lineWidth:1.5},compositeMode:'actions',colorByFunction:false,categoryColors:Object.fromEntries(categories.map(k=>[k,'auto'])),viewport:{zoom:1,x:0.5,y:0.5},definitions:{combos:[],behaviors:{},keys:[]}};
+export const defaults={background:'auto',backgroundOpacity:1,keyFill:'auto',keyOpacity:1,keyStroke:'auto',strokeWidth:2,radius:8,padding:4,pressedFill:'auto',pressedStroke:'auto',font:'system',showHeader:true,showHint:true,tap:{position:'center',size:24,color:'auto',opacity:1},hold:{position:'top',size:12,color:'auto',opacity:0.8},shifted:{position:'bottom',size:12,color:'auto',opacity:0.8},transparentMode:'symbol',transparentLabel:'▽',referenceLayer:0,inheritedColor:'auto',inheritedOpacity:0.45,symbols:false,useSystemLayout:false,rulesEnabled:true,rules:[],replacements:[],combo:{enabled:true,lines:'auto',width:44,height:32,size:16,opacity:1,fill:'auto',stroke:'auto',color:'auto',lineWidth:1.5},compositeMode:'actions',colorByFunction:false,categoryColors:Object.fromEntries(categories.map(k=>[k,'auto'])),viewport:{zoom:1,x:0.5,y:0.5},definitions:{combos:[],behaviors:{},keys:[]}};
 const number=(v,d,min,max)=>typeof v==='number'&&Number.isFinite(v)?Math.min(max,Math.max(min,v)):d;
 const color=(v,d)=>v==='auto'||/^#[0-9a-f]{6}$/i.test(v)?v:d;
 const text=v=>String(v??'').slice(0,96);
@@ -16,7 +16,7 @@ export function normalizeStyle(raw={}){
  for(const k of ['background','keyFill','keyStroke','pressedFill','pressedStroke','inheritedColor'])s[k]=color(raw[k],defaults[k]);
  for(const [k,min,max]of [['backgroundOpacity',0,1],['keyOpacity',0,1],['strokeWidth',0,10],['radius',0,40],['padding',0,20],['inheritedOpacity',0,1],['referenceLayer',0,31]])s[k]=number(raw[k],defaults[k],min,max);
  s.referenceLayer=Math.floor(s.referenceLayer);
- for(const k of ['showHeader','showHint','symbols','useSystemLayout'])s[k]=typeof raw[k]==='boolean'?raw[k]:defaults[k];
+ for(const k of ['showHeader','showHint','symbols','useSystemLayout','rulesEnabled'])s[k]=typeof raw[k]==='boolean'?raw[k]:defaults[k];
  s.font=['system','mono','serif'].includes(raw.font)?raw.font:'system';
  for(const k of ['tap','hold','shifted']){const r=raw[k]||{},d=defaults[k];s[k]={position:positions.includes(r.position)?r.position:d.position,size:number(r.size,d.size,6,48),color:color(r.color,d.color),opacity:number(r.opacity,d.opacity,0,1)};}
  s.transparentMode=raw.transparentMode==='reference'?'reference':'symbol';s.transparentLabel=raw.transparentLabel===undefined?'▽':text(raw.transparentLabel);
@@ -65,7 +65,8 @@ export function presentation(snapshot,layerIndex,i,style,layerState=null,systemL
  }
  label={...label};const composite=compositeFor(label,style.definitions||{keys:[],behaviors:{}},i,reference!==false?snapshot.layers[reference]:layer);
  if(composite&&style.compositeMode!=='off'){label.composite=composite;label.tap=composite.name||label.tap;label.hold='';label.shifted='';}
- const rules=style.rules||[],applied=applyDisplayRules(label,rules),whole=applied.whole;label=applied.legend;
+ // Turning the rules off keeps them saved and shows the keys as if there were none.
+ const rules=style.rulesEnabled===false?[]:style.rules||[],applied=applyDisplayRules(label,rules),whole=applied.whole;label=applied.legend;
  if(style.useSystemLayout&&systemLayout?.supported&&!whole){for(const role of ['tap','hold']){const key=label[role+'Key'];if(key&&!rules.some(rule=>rule.key===key)){const text=systemLayout.characters[key];if(typeof text==='string'&&text.length<=16)label[role]=text;}}}
  const replace=style.replacements.find(r=>r.match===original);
  const result={...label,...replace,inherited,title:reference!==false?`透過キー：${layerState?'現在の下位':'固定参照'}レイヤー ${reference} ／ ${original}`:original};

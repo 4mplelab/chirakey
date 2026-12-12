@@ -40,3 +40,14 @@ test('transparent rendering uses an explicit reference, never a guessed lower ac
   assert.throws(()=>parseRuleYaml('parse_config: {zmk_keycode_map: {UNKNOWN_CODE: x}}'));
   assert.throws(()=>parseRuleYaml('parse_config: {raw_binding_map: {"&kp A": x, "&kp A": y}}'));
  });
+test('turning the rules off keeps them and shows the keys as if there were none',()=>{
+ const snapshot={layers:[{id:0,labels:['Shift+1'],legends:[{tap:'Shift+1',hold:'',shifted:'',kind:'normal',tapKey:'zmk:kp:34013214:0',lookupKeys:['zmk:kp:34013214:0']}]}]};
+ const rules=[{key:'zmk:kp:34013214:0',input:'EXCL',tap:'!'}],layout={supported:true,characters:{'zmk:kp:34013214:0':'!'}};
+ assert.equal(normalizeStyle({}).rulesEnabled,true);
+ assert.equal(presentation(snapshot,0,0,normalizeStyle({rules})).tap,'!');
+ const off=normalizeStyle({rules,rulesEnabled:false});assert.equal(off.rules.length,1);
+ assert.equal(presentation(snapshot,0,0,off).tap,'Shift+1');
+ // With the rules off, the OS layout is no longer held back by them.
+ assert.equal(presentation(snapshot,0,0,normalizeStyle({rules,rulesEnabled:false,useSystemLayout:true}),null,layout).tap,'!');
+ assert.equal(presentation(snapshot,0,0,normalizeStyle({rules,rulesEnabled:false,symbols:true})).tap,'⇧+1');
+});
