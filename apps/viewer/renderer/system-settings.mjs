@@ -19,7 +19,16 @@ export function formatShortcut(value,platform){
 
 // The settings window owns the display presets, so it resets them before the app resets its own files.
 const resetProfiles=async scope=>{const {profileStore}=await import('./appearance-runtime.mjs');await profileStore.resetAll({keepDefinitions:scope==='display'});};
-export async function setupSystemSettings({document,viewer,confirm=globalThis.confirm,setInterval=globalThis.setInterval,resetDisplay=resetProfiles}){
+// Asks in the window: a native confirm on Windows is titled "tauri.localhost の内容".
+function confirmInWindow(document,message,okText){
+ return new Promise(resolve=>{
+  const dialog=document.createElement('dialog'),text=document.createElement('p'),footer=document.createElement('div'),cancel=document.createElement('button'),ok=document.createElement('button');
+  text.textContent=message;text.style.whiteSpace='pre-line';footer.className='buttons dialog-buttons';cancel.textContent='キャンセル';ok.textContent=okText;ok.className='primary';
+  let answer=false;cancel.onclick=()=>dialog.close();ok.onclick=()=>{answer=true;dialog.close();};dialog.onclose=()=>{dialog.remove();resolve(answer);};
+  footer.append(cancel,ok);dialog.append(text,footer);document.body.append(dialog);dialog.showModal();cancel.focus();
+ });
+}
+export async function setupSystemSettings({document,viewer,confirm=(message,okText)=>confirmInWindow(document,message,okText),setInterval=globalThis.setInterval,resetDisplay=resetProfiles}){
  const $=id=>document.querySelector('#'+id),status=$('system-status'),updateStatus=$('update-status');
  const fields=[['tray-visible','trayVisible'],['launch-at-login','launchAtLogin'],['auto-check-updates','automaticUpdates']];
  let preferences,busy=false,available=false,loggingBusy=false;
@@ -68,14 +77,14 @@ export async function setupSystemSettings({document,viewer,confirm=globalThis.co
   $('shortcut-default').onclick=()=>saveShortcut(preferences.defaultShortcut);
  }
  $('install-update').onclick=async()=>{
-  if(busy||!available||!confirm('更新を適用してアプリを再起動します。キーボードには再起動後に接続し直します。'))return;
+  if(busy||!available||!await confirm('更新を適用してアプリを再起動します。キーボードには再起動後に接続し直します。','更新して再起動'))return;
   updateBusy(true);$('update-progress').hidden=false;$('update-progress').removeAttribute('value');updateStatus.textContent='更新をダウンロードしています…';
   try{await viewer.installUpdate();}
   catch(error){updateStatus.textContent=String(error.message||error);updateBusy(false);$('update-progress').hidden=true;}
  };
  await viewer.onUpdateProgress?.(({downloaded,total})=>{const progress=$('update-progress');if(total){progress.value=Math.min(100,downloaded/total*100);if(downloaded>=total)updateStatus.textContent='署名を確認して更新を適用しています…';}else progress.removeAttribute('value');});
  for(const [id,scope,question]of [['reset-display','display','表示設定を初期化して、アプリを再起動しますか？\nコンボなどの表示用の定義は残ります。'],['reset-all','all','すべての設定を初期化して、アプリを再起動しますか？\nコンボなどの表示用の定義と、接続したキーボードの記録も消えます。']])if($(id))$(id).onclick=async()=>{
-  if(!confirm(question))return;
+  if(!await confirm(question,'初期化して再起動'))return;
   for(const button of ['reset-display','reset-all'])$(button).disabled=true;$('reset-status').textContent='初期化しています…';
   try{await resetDisplay(scope);await viewer.resetSettings(scope);}
   catch(error){$('reset-status').textContent=`初期化できませんでした：${error.message||error}`;for(const button of ['reset-display','reset-all'])$(button).disabled=false;}

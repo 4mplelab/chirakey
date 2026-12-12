@@ -256,8 +256,11 @@ $('#cancel-picker').onclick=()=>window.viewer.choose('');$('#picker').onclose=()
 for(const [id,all] of [['revoke-input',false],['revoke-all-input',true]]){
  const button=$('#'+id);button.onclick=async()=>{
   const text=all?'このキーボードから、登録済みのすべてのアプリへの操作情報の送信許可を取り消しますか？':'このキーボードから、このアプリへの操作情報の送信許可を取り消しますか？';
-  if(!window.confirm(text))return;button.disabled=true;
-  try{await source.revokeClient(all);diagnostic({phase:'access',action:all?'revoke-all':'revoke',message:'操作情報の送信許可を取り消しました'});}catch(error){message(String(error.message||error),'error');}finally{syncConnection();}
+  const dialog=document.createElement('dialog'),body=document.createElement('p');body.textContent=text;
+  const {footer,cancel}=dialogButtons(dialog,'取り消す',true,async()=>{button.disabled=true;
+   try{await source.revokeClient(all);diagnostic({phase:'access',action:all?'revoke-all':'revoke',message:'操作情報の送信許可を取り消しました'});}catch(error){message(String(error.message||error),'error');}finally{syncConnection();}
+  });
+  dialog.append(body,footer);dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();cancel.focus();
  };
 }
 $('#open-logs').onclick=async()=>{try{await window.viewer.revealLogs?.();$('#log-status').textContent='ログフォルダを開きました';}catch(error){$('#log-status').textContent=String(error.message||error);}};
