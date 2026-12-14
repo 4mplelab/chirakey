@@ -283,6 +283,18 @@ impl Peripheral {
         }
     }
 
+    /// Record what the OS already knows about a connected device that is not advertising.
+    pub(crate) fn update_known(&self, name: Option<String>, services: &[Uuid]) {
+        if let Some(name) = name.filter(|name| !name.is_empty()) {
+            *self.shared.local_name.write().unwrap() = Some(name);
+        }
+        self.shared
+            .services
+            .write()
+            .unwrap()
+            .extend(services.iter().copied());
+    }
+
     fn emit_event(&self, event: CentralEvent) {
         if let Some(manager) = self.shared.adapter.upgrade() {
             manager.emit(event);

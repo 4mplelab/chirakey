@@ -461,10 +461,24 @@ impl Transport {
             Duration::from_secs(5),
             adapter.retrieve_peripherals(vec![], DISCOVERY_SERVICES.to_vec()),
         )
-        .await
-        .unwrap_or_default();
-        #[cfg(not(target_os = "macos"))]
-        let known: Vec<Peripheral> = vec![];
+        .await;
+        // A keyboard Windows is connected to has stopped advertising, so a scan alone misses it.
+        #[cfg(target_os = "windows")]
+        let known = ble_request(
+            "OS接続機器の確認",
+            Duration::from_secs(5),
+            adapter.retrieve_connected_peripherals(DISCOVERY_SERVICES.to_vec()),
+        )
+        .await;
+        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+        let known: Result<Vec<Peripheral>, String> = Ok(vec![]);
+        let known = match known {
+            Ok(known) => known,
+            Err(error) => {
+                self.log(json!({"phase":"discovery","transport":"ble","level":"warn","message":format!("OS接続機器を取得できませんでした：{error}")}));
+                vec![]
+            }
+        };
         let known_ids = known
             .iter()
             .map(|p| p.id())
@@ -487,6 +501,7 @@ impl Transport {
         let mut devices = vec![];
         let mut targets = self.targets.lock().await;
         progress("機器情報の取得");
+        let seen = peripherals.len();
         for peripheral in peripherals {
             if let Some(properties) = peripheral.properties().await.map_err(|e| e.to_string())? {
                 if !known_ids.contains(&peripheral.id())
@@ -507,6 +522,7 @@ impl Transport {
                 });
             }
         }
+        self.log(json!({"phase":"discovery","transport":"ble","level":"info","osConnected":known_ids.len(),"seen":seen,"candidates":devices.len(),"message":format!("検索の内訳：OS接続済み{}件・見つかった機器{}件・対応キーボード{}件",known_ids.len(),seen,devices.len())}));
         Ok(devices)
     }
     pub async fn connect(&self, id: &str, channel: Channel<Message>) -> Result<Connected, String> {

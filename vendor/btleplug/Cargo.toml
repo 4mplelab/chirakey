@@ -155,6 +155,7 @@ features = [
     "Devices_Bluetooth",
     "Devices_Bluetooth_GenericAttributeProfile",
     "Devices_Bluetooth_Advertisement",
+    "Devices_Enumeration",
     "Devices_Radios",
     "Foundation_Collections",
     "Foundation",
