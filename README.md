@@ -26,7 +26,7 @@
 | macOS 13以降（Apple Silicon） | `macos-apple-silicon.app.zip` |
 | macOS 13以降（Intel） | `macos-intel.app.zip` |
 | Windows 10／11 | `windows-x64.exe` |
-| Linux（開発中） | `linux-x64.AppImage` |
+| Linux | まだ配布していません（要望があれば対応を検討します） |
 
 > [!WARNING]
 > 署名は自己署名（macOS）・なし（Windows）です。
