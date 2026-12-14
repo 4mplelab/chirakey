@@ -22,7 +22,8 @@ jobs:
             target: aarch64-apple-darwin
             platform: darwin-aarch64
             bundles: app
-          - os: macos-15
+          # Intel runners: a separate pool from the often-short macOS arm64 ones (GitHub ends them in fall 2027).
+          - os: macos-15-intel
             target: x86_64-apple-darwin
             platform: darwin-x86_64
             bundles: app
