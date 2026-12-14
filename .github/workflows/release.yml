@@ -64,6 +64,8 @@ jobs:
           fi
       - if: runner.os == 'macOS'
         run: python3 -B -m unittest discover -s test -p 'test_macos_*.py'
+      # The Rust tests embed the built web files (dist), as in ci.yml.
+      - run: npm run build
       - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
       - name: Prepare persistent macOS signing identity
         if: runner.os == 'macOS'
