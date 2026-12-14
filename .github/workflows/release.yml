@@ -32,6 +32,8 @@ jobs:
             bundles: nsis
     runs-on: ${{ matrix.os }}
     steps:
+      # Windows runners check out with CRLF; the tests strip imports line by line and expect LF.
+      - run: git config --global core.autocrlf false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: true

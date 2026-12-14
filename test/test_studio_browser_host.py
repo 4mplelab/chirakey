@@ -25,7 +25,7 @@ class BrowserHostTests(unittest.TestCase):
     def test_registration_paths_for_each_platform(self):
         home = Path('/user')
         self.assertEqual(host.destination('chrome', home, 'darwin'), home / 'Library/Application Support/Google/Chrome/NativeMessagingHosts' / (host.HOST + '.json'))
-        self.assertEqual(host.destination('edge', home, 'win32'), home / 'AppData/Local/Keymap Viewer/Browser/edge' / (host.HOST + '.json'))
+        self.assertEqual(host.destination('edge', home, 'win32'), home / 'AppData/Local/Chirakey/Browser/edge' / (host.HOST + '.json'))
         with patch.dict(os.environ, {'XDG_CONFIG_HOME': '/custom'}):
             self.assertEqual(host.destination('vivaldi', home, 'linux'), Path('/custom/vivaldi/NativeMessagingHosts') / (host.HOST + '.json'))
 
