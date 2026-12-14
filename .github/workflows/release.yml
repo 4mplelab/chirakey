@@ -18,18 +18,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Both Mac builds on one Apple Silicon runner: macOS arm64 runners are often short,
+          # so the release needs only one of them.
           - os: macos-15
-            target: aarch64-apple-darwin
-            platform: darwin-aarch64
-            bundles: app
-          # Intel runners: a separate pool from the often-short macOS arm64 ones (GitHub ends them in fall 2027).
-          - os: macos-15-intel
-            target: x86_64-apple-darwin
-            platform: darwin-x86_64
+            name: macos
+            targets: aarch64-apple-darwin x86_64-apple-darwin
+            platforms: darwin-aarch64 darwin-x86_64
             bundles: app
           - os: windows-latest
-            target: x86_64-pc-windows-msvc
-            platform: windows-x86_64
+            name: windows
+            targets: x86_64-pc-windows-msvc
+            platforms: windows-x86_64
             bundles: nsis
     runs-on: ${{ matrix.os }}
     steps:
@@ -52,7 +51,7 @@ jobs:
           cache: npm
       - run: rustup toolchain install 1.92.0 --profile minimal
       - run: rustup default 1.92.0
-      - run: rustup target add ${{ matrix.target }}
+      - run: rustup target add ${{ matrix.targets }}
       - run: npm ci
       - run: npm test
       - name: Test browser bridge installer
@@ -78,12 +77,14 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: npm run package -- --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
-      - run: node scripts/stage-update.mjs ${{ matrix.platform }}
+        shell: bash
+        run: for target in ${{ matrix.targets }}; do npm run package -- --target "$target" --bundles ${{ matrix.bundles }}; done
+      - shell: bash
+        run: for platform in ${{ matrix.platforms }}; do node scripts/stage-update.mjs "$platform"; done
       - run: cargo run --locked --manifest-path src-tauri/Cargo.toml --example verify_update -- release-assets
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: updater-${{ matrix.platform }}
+          name: updater-${{ matrix.name }}
           path: release-assets/*
           if-no-files-found: error
   draft:
