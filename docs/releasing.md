@@ -77,12 +77,15 @@ GitHub Actionsに次のSecretsを設定します。
 | `MACOS_SELF_SIGN_P12` | 同じmacOS署名証明書・秘密鍵を含むP12のbase64 |
 | `MACOS_SELF_SIGN_PASSWORD` | P12のパスワード |
 
-1. OSSライセンス・同梱素材・公開対象を確認します。
-2. `.github/workflows/release.yml` の「Prepare desktop release」を手動実行します。
-3. 生成されたDraft Releaseと、各OSの配布物を確認します。
-4. 起動、鍵保存、接続、ログイン時起動、トレイ、旧版からの更新を確認して公開します。
+1. `package.json` などの版を揃え、`RELEASE-NOTES.md` を書いてコミットします。リリースの本文はこのファイルです。
+2. main と、版と同じ名前のタグ（例：`v1.1.3`）を push します。
+   タグの push で `.github/workflows/release.yml` が動きます。タグと `package.json` の版が違うと止まります。
+3. 作られたDraft Releaseの本文と、各OSの配布物を確認します。
+4. 「Publish release」で公開します。
 
-ワークフローはmacOS arm64／Intel・Windows x64・Linux x64をビルドし、署名の検証後に `latest.json` とDraft Releaseを作成します。いずれかのビルドが失敗した場合はドラフト作成へ進みません。
+ワークフローはmacOS arm64／Intel・Windows x64をビルドし、署名の検証後に `latest.json` とDraft Releaseを作成します。いずれかのビルドが失敗した場合はドラフト作成へ進みません。
+
+ビルドだけを試すときは、Actionsの画面から手動で実行し、`draft` をオフにします。
 
 公開すると、自動確認を有効にしている利用者へ更新が案内されます。フォークで配布する場合は、アプリ内の更新先と署名公開鍵も変更してください。
 

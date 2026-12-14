@@ -2,7 +2,9 @@
 # release.yml, by hand.
 name: CI
 on:
+  # Branches only: a release tag is built by release.yml.
   push:
+    branches: ['**']
   pull_request:
 permissions:
   contents: read
