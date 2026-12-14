@@ -16,7 +16,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-STORE = Path(os.environ.get('KEYMAP_VIEWER_SIGNING_DIR', Path.home() / '.config/4mplelab/keymap-viewer/codesigning'))
+STORE = Path(os.environ.get('KEYMAP_VIEWER_SIGNING_DIR', Path.home() / '.config/4mplelab/chirakey/codesigning'))
 PUBLIC = ROOT / 'build-support/macos-signing-certificate.pem'
 TOOL_VERSION = '0.29.0'
 CHECKSUMS = {
