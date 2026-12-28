@@ -135,6 +135,9 @@ impl Diagnostics {
                     continue;
                 }
                 let safe = match v {
+                    Value::String(s) if key == "message" => {
+                        Value::String(crate::i18n::localize(s).chars().take(2000).collect())
+                    }
                     Value::String(s) => Value::String(s.chars().take(2000).collect()),
                     Value::Number(_) | Value::Bool(_) => v.clone(),
                     _ => continue,

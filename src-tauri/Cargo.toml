@@ -35,6 +35,7 @@ sha2 = "0.10"
 keyring = "=3.6.3"
 dirs = "6"
 sysinfo = "0.37"
+sys-locale = "0.3.2"
 tokio-tungstenite = "=0.26.2"
 
 [dev-dependencies]

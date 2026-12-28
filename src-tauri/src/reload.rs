@@ -1,4 +1,4 @@
-use crate::{access, AppState};
+use crate::{access, i18n::t, AppState};
 use serde_json::{json, Value};
 use std::sync::{atomic::Ordering, Arc};
 use tauri::{Emitter, State, WebviewWindow};
@@ -26,11 +26,11 @@ pub fn sync_controls(app: &tauri::AppHandle, state: &Arc<AppState>) {
     let item = state.tray_reload.lock().unwrap().clone();
     if let Some(item) = item {
         let _ = item.set_enabled(enabled);
-        let _ = item.set_text(if busy {
-            "キーマップを再読み込み中…"
+        let _ = item.set_text(t(if busy {
+            "native.reloadingKeymap"
         } else {
-            "キーマップを再読み込み"
-        });
+            "native.reloadKeymap"
+        }));
     }
     let status = json!({"enabled":enabled,"busy":busy,"message":cache["reloadMessage"]});
     for label in ["main", "gear", "overlay"] {

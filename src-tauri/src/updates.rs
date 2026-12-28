@@ -286,7 +286,7 @@ pub async fn update_prompt(
             "update",
             tauri::WebviewUrl::App("update.html".into()),
         )
-        .title("Chirakey の更新")
+        .title(crate::i18n::window_title("update").unwrap_or("Chirakey"))
         .inner_size(PROMPT_WIDTH, PROMPT_HEIGHT)
         .resizable(false)
         .minimizable(false)
