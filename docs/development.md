@@ -45,12 +45,14 @@ apps/viewer/renderer/
   control.mjs                  接続操作・再接続・設定
   overlay.mjs                  FW共通データの差分描画
   host.mjs                     Tauri呼出し
+  i18n.mjs, i18n-runtime.mjs   文言の取得と言語の切替（localization.md）
   native-source.mjs            Rustの通信をStudioSessionへ接続
   gear.*                       設定・調整モード・再読み込みの操作
 src-tauri/src/
   lib.rs                       アプリ・コマンド・権限境界
   transport.rs                 USB serial／Bluetooth GATT
   coordination.rs              アプリ間の接続切替
+  i18n.rs                      言語の設定、メニューとメッセージの翻訳
   window.rs                    ウィンドウと位置・サイズの保存
   resident.rs                  常駐アイコンとメニュー
   reload.rs                    再取得と操作可否の同期

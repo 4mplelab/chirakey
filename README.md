@@ -1,5 +1,7 @@
 # Chirakey
 
+**日本語** | [English](README.en.md)
+
 [![CI](https://github.com/4mplelab/chirakey/actions/workflows/ci.yml/badge.svg)](https://github.com/4mplelab/chirakey/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/4mplelab/chirakey)](https://github.com/4mplelab/chirakey/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -54,6 +56,7 @@
 - [FWの準備](docs/zmk-setup.md)：ZMKの設定
 - [表示用YAML](docs/DISPLAY.md)：コンボ・複合動作の定義
 - [開発ガイド](docs/development.md)：ビルド、構成、他アプリとの連携
+- [翻訳](docs/localization.md)（英語）：画面の文言の追加・変更
 
 ## ライセンス
 
