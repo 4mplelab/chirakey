@@ -1,9 +1,13 @@
 import {normalizeProfiles,initialProfiles} from './appearance.mjs';
+import {t} from './i18n-runtime.mjs';
 import {displayDefinitions} from '@4mplelab/keebline/display';
 
-/** Shared preferences state for the connection controller and settings window. */
+/**
+ * Shared preferences state for the connection controller and settings window. Listeners get the save state as
+ * {state:'loading'|'saving'|'saved'|'error',key,error}: `key` is the message to show, if there is one.
+ */
 export function createProfileStore({read,write,delay=200}){
- let data=null,target=null,timer=null,queue=Promise.resolve(),targetRevision=0,lastStatus='表示プリセットを読み込み中…';
+ let data=null,target=null,timer=null,queue=Promise.resolve(),targetRevision=0,lastStatus={state:'loading',key:'presets.loading'};
  const listeners=new Set();
  const current=()=>data.profiles.find(p=>p.id===data.selected);
  // A keyboard seen over USB and BLE has one entry: its key is the keyboard's serial (zmk-serial:…) and the
@@ -17,7 +21,7 @@ export function createProfileStore({read,write,delay=200}){
   const entry=data.bindings.find(b=>b.key===target.key);
   let binding=entry;
   if(binding)binding.profileId=data.selected;
-  else{if(data.bindings.length>=256)throw Error('キーボードの保存件数が上限（256台）です');binding={key:target.key,profileId:data.selected};data.bindings.push(binding);}
+  else{if(data.bindings.length>=256)throw Error(t('presets.tooManyKeyboards'));binding={key:target.key,profileId:data.selected};data.bindings.push(binding);}
   // Adopt an explicitly selected legacy preset once; never borrow another keyboard's definitions.
   if(adopt&&binding.definitions===undefined&&hasDefinitions(current().style.definitions))binding.definitions=displayDefinitions(current().style.definitions);
   data.activeKey=target.key;
@@ -26,26 +30,26 @@ export function createProfileStore({read,write,delay=200}){
   clearTimeout(timer);timer=null;
   const value=normalizeProfiles(data);
   const task=queue.catch(()=>{}).then(()=>write(value));queue=task;
-  return task.then(()=>notify(false,'保存しました'),error=>{notify(false,`保存できませんでした：${error.message||error}`);throw error;});
+  return task.then(()=>notify(false,{state:'saved'}),error=>{notify(false,{state:'error',key:'presets.saveError',error});throw error;});
  }
- function save(){clearTimeout(timer);notify(false,'保存待ち…');timer=setTimeout(()=>{void flush().catch(()=>{});},delay);}
+ function save(){clearTimeout(timer);notify(false,{state:'saving',key:'presets.saving'});timer=setTimeout(()=>{void flush().catch(()=>{});},delay);}
  const ready=(async()=>{
-  try{const raw=await read();if(raw?.loadError)throw Error(raw.loadError);data=normalizeProfiles(raw);notify(true,'保存済み');if(raw==null||raw.version!==data.version||raw.profiles.some((p,i)=>p.name!==data.profiles[i].name))await flush();}
-  catch(error){notify(false,`プリセットを読み込めませんでした：${error.message||error}。保存データは上書きしていません。`);throw error;}
+  try{const raw=await read();if(raw?.loadError)throw Error(raw.loadError);data=normalizeProfiles(raw);notify(true,{state:'saved'});if(raw==null||raw.version!==data.version||raw.profiles.some((p,i)=>p.name!==data.profiles[i].name))await flush();}
+  catch(error){notify(false,{state:'error',key:'presets.loadError',error});throw error;}
  })();
  // Both consumers surface the error in the settings UI; do not create an unhandled rejection while hidden.
  void ready.catch(()=>{});
  return{
-  ready,setViewport(value){if(!data)return;const style=current().style;style.viewport={...value};notify(true);save();},get data(){return data;},get target(){return target;},get definitions(){return effectiveDefinitions();},save,flush,
+  ready,setViewport(value){if(!data)return;const style=current().style;style.viewport={...value};notify(true);save();},get data(){return data;},get target(){return target;},get status(){return lastStatus;},get definitions(){return effectiveDefinitions();},save,flush,
   setDefinitions(value){const definitions=displayDefinitions(value);if(target){remember();data.bindings.find(b=>b.key===target.key).definitions=definitions;}else current().style.definitions=definitions;notify(false);save();},
   subscribe(listener){listeners.add(listener);listener({data,target,render:!!data,status:lastStatus});return()=>listeners.delete(listener);},
   async setTarget(value){
    const revision=++targetRevision;await ready;if(revision!==targetRevision)return;
    const given=value?.profileKey||value?.id;
-   if(value&&(typeof given!=='string'||!given.length||given.length>512))throw Error('キーボードの識別子が不正です');
+   if(value&&(typeof given!=='string'||!given.length||given.length>512))throw Error(t('source.profiles.keyboardId'));
    const key=value?find(given)?.key||given:given;
    if((target?.key||null)===(key||null)&&data.activeKey===(key||null))return;
-   target=value?{key,name:String(value.name||'キーボード').slice(0,96)}:null;data.activeKey=target?.key||null;
+   target=value?{key,name:String(value.name||t('connection.fallbackName')).slice(0,96)}:null;data.activeKey=target?.key||null;
    if(target){const saved=data.bindings.find(b=>b.key===target.key);if(saved)data.selected=saved.profileId;remember(!!saved);}
    notify(true);await flush();
   },
@@ -68,12 +72,12 @@ export function createProfileStore({read,write,delay=200}){
    notify(true);await flush();
   },
   choose(id){
-   if(!data.profiles.some(p=>p.id===id))throw Error('表示プリセットがありません');
+   if(!data.profiles.some(p=>p.id===id))throw Error(t('presets.missing'));
    data.selected=id;remember(true);notify(true);save();
   },
   /** Back to the built-in look and conversion rules (a preset made by the user starts again from 標準). */
   async resetProfile(id){
-   await ready;const profile=data.profiles.find(p=>p.id===id);if(!profile)throw Error('表示プリセットがありません');
+   await ready;const profile=data.profiles.find(p=>p.id===id);if(!profile)throw Error(t('presets.missing'));
    // 'lism' is the old id of 記号表示（US）.
    const initial=initialProfiles().profiles,builtin=initial.find(p=>p.id===(id==='lism'?'symbols':id)),base=builtin||initial[0];
    profile.style=base.style;if(builtin)profile.name=base.name;

@@ -1,6 +1,8 @@
 import {commonDisplayRules,usDisplayRules} from '@4mplelab/keebline-render/default-display-rules';
 import {displayDefinitions,categories} from '@4mplelab/keebline/display';
 import {compositeFor,compositeText,categoryFor,applyDisplayRules} from '@4mplelab/keebline-render/display-model';
+import {translate,SOURCE_LOCALE} from './i18n.mjs';
+import {t,currentLanguage} from './i18n-runtime.mjs';
 // Pure display settings shared by the overlay and the preferences preview.
 const positions=['center','top','bottom','left','right'];
 const hasCustomColors=raw=>['background','keyFill','keyStroke','pressedFill','pressedStroke','inheritedColor'].some(k=>/^#[0-9a-f]{6}$/i.test(raw[k]||''))||['tap','hold','shifted'].some(k=>/^#[0-9a-f]{6}$/i.test(raw[k]?.color||''))||['fill','stroke','color'].some(k=>/^#[0-9a-f]{6}$/i.test(raw.combo?.[k]||''))||Object.values(raw.categoryColors||{}).some(v=>/^#[0-9a-f]{6}$/i.test(v));
@@ -32,6 +34,10 @@ export function normalizeStyle(raw={}){
  s.definitions=displayDefinitions(raw.definitions);
  return s;
 }
+// Names the app itself gave to presets. They are saved as they are and only shown in the app's language, so switching
+// the language never rewrites a preset; a name the user typed is shown unchanged.
+const builtinNames={standard:['標準','presets.standard'],symbols:['記号表示（US）','presets.symbolsUs'],lism:['記号表示','presets.symbols'],dark:['標準','presets.standard'],light:['標準（旧ライト）','presets.oldLight']};
+export function profileName({id,name}){const [saved,key]=Object.hasOwn(builtinNames,id)?builtinNames[id]:[];return name===saved?t(key):name;}
 export function initialProfiles(){return{version:3,selected:'standard',activeKey:null,bindings:[],profiles:[{id:'standard',name:'標準',style:normalizeStyle({rules:commonDisplayRules()})},{id:'symbols',name:'記号表示（US）',style:normalizeStyle({symbols:true,rules:usDisplayRules()})}]};}
 function migrateStyle(raw){
  const s=normalizeStyle(raw),legacy={background:['#202124','#f5f5f2'],keyFill:['#3e4146','#ffffff'],keyStroke:['#c5c8cc','#5b6068'],pressedFill:['#a50018'],pressedStroke:['#ffc8cf'],inheritedColor:['#9bcfff']};
@@ -40,19 +46,46 @@ function migrateStyle(raw){
 }
 export function normalizeProfiles(raw){
  if(raw==null)return initialProfiles();
- if(![1,2,3].includes(raw.version)||!Array.isArray(raw.profiles)||!raw.profiles.length||raw.profiles.length>64)throw Error('表示プリセットの形式が不正です');
- const profiles=raw.profiles.map(p=>{if(!p||typeof p.id!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(p.id)||typeof p.name!=='string'||!p.name.trim())throw Error('表示プリセットの名前が不正です');return{id:p.id,name:p.id==='lism'&&p.name==='LisM・記号'?'記号表示':raw.version===1&&p.id==='dark'&&p.name==='ダーク'?'標準':raw.version===1&&p.id==='light'&&p.name==='ライト'?'標準（旧ライト）':p.name.trim().slice(0,80),style:raw.version===1?migrateStyle(p.style):normalizeStyle(p.style)};});
- if(new Set(profiles.map(p=>p.id)).size!==profiles.length||!profiles.some(p=>p.id===raw.selected))throw Error('表示プリセットの選択が不正です');
+ if(![1,2,3].includes(raw.version)||!Array.isArray(raw.profiles)||!raw.profiles.length||raw.profiles.length>64)throw Error(t('source.profiles.format'));
+ const profiles=raw.profiles.map(p=>{if(!p||typeof p.id!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(p.id)||typeof p.name!=='string'||!p.name.trim())throw Error(t('presets.nameInvalid'));return{id:p.id,name:p.id==='lism'&&p.name==='LisM・記号'?'記号表示':raw.version===1&&p.id==='dark'&&p.name==='ダーク'?'標準':raw.version===1&&p.id==='light'&&p.name==='ライト'?'標準（旧ライト）':p.name.trim().slice(0,80),style:raw.version===1?migrateStyle(p.style):normalizeStyle(p.style)};});
+ if(new Set(profiles.map(p=>p.id)).size!==profiles.length||!profiles.some(p=>p.id===raw.selected))throw Error(t('presets.selectionInvalid'));
  const bindings=raw.bindings??[];
- if(!Array.isArray(bindings)||bindings.length>256)throw Error('キーボード別の保存情報が不正です');
- const entries=bindings.map(b=>{if(!b||typeof b.key!=='string'||!b.key.length||b.key.length>512||!profiles.some(p=>p.id===b.profileId))throw Error('キーボード別のプリセット指定が不正です');const entry={key:b.key,profileId:b.profileId};if(b.definitions!==undefined)entry.definitions=displayDefinitions(b.definitions);if(b.aliases!==undefined){if(!Array.isArray(b.aliases)||b.aliases.length>8||b.aliases.some(a=>typeof a!=='string'||!a.length||a.length>512))throw Error('キーボードの別名が不正です');entry.aliases=[...new Set(b.aliases)];}return entry;});
- {const all=entries.flatMap(b=>[b.key,...(b.aliases||[])]);if(new Set(all).size!==all.length)throw Error('キーボードの識別子が重複しています');}
+ if(!Array.isArray(bindings)||bindings.length>256)throw Error(t('source.profiles.bindings'));
+ const entries=bindings.map(b=>{if(!b||typeof b.key!=='string'||!b.key.length||b.key.length>512||!profiles.some(p=>p.id===b.profileId))throw Error(t('source.profiles.bindingPreset'));const entry={key:b.key,profileId:b.profileId};if(b.definitions!==undefined)entry.definitions=displayDefinitions(b.definitions);if(b.aliases!==undefined){if(!Array.isArray(b.aliases)||b.aliases.length>8||b.aliases.some(a=>typeof a!=='string'||!a.length||a.length>512))throw Error(t('presets.aliasInvalid'));entry.aliases=[...new Set(b.aliases)];}return entry;});
+ {const all=entries.flatMap(b=>[b.key,...(b.aliases||[])]);if(new Set(all).size!==all.length)throw Error(t('presets.duplicateKeyboard'));}
  const activeKey=raw.version===3?raw.activeKey??null:null;
- if(activeKey!==null&&!entries.some(b=>b.key===activeKey&&b.profileId===raw.selected))throw Error('表示中のキーボード指定が不正です');
+ if(activeKey!==null&&!entries.some(b=>b.key===activeKey&&b.profileId===raw.selected))throw Error(t('source.profiles.activeKeyboard'));
  return{version:3,selected:raw.selected,activeKey,bindings:entries,profiles};
 }
 const symbols={Enter:'↵',Esc:'⎋',Tab:'⇥',Space:'␣',Del:'⌦',Shift:'⇧',Ctrl:'⌃',Alt:'⌥',Caps:'⇪',PgUp:'⇞',PgDn:'⇟',Home:'↖',End:'↘'};
 function legend(layer,i){return layer?.legends?.[i]||{tap:layer?.labels[i]||'',hold:'',shifted:'',kind:layer?.labels[i]==='▽'?'transparent':'normal'};}
+// Keebline names media keys and the parts of a composite in the source language. Only those names are translated: a
+// media key is told from a label the user wrote by its key code, a part by its default name.
+const source=(key,params)=>translate(SOURCE_LOCALE,key,params);
+const mediaKeys={0xe9:'legend.volumeUp',0xea:'legend.volumeDown',0xe2:'legend.mute',0xcd:'legend.playPause',0xb5:'legend.next',0xb6:'legend.previous',0xb7:'legend.stop',0x6f:'legend.brighter',0x70:'legend.dimmer'};
+function mediaLabel(text,code){
+ const usage=Number(/^zmk:kp:(\d+):0$/.exec(code||'')?.[1]),key=(usage>>>16&255)===0x0c?mediaKeys[usage&0xffff]:undefined,name=key&&source(key);
+ return name&&text.endsWith(name)?text.slice(0,-name.length)+t(key):text;
+}
+/** A combo read from the keyboard keeps no key code, only that its key is a media key. */
+export function comboLegend(legend){
+ if(legend.category!=='media')return legend;
+ const key=Object.values(mediaKeys).find(key=>legend.tap===source(key)||legend.tap.endsWith('+'+source(key)));
+ return key?{...legend,tap:legend.tap.slice(0,-source(key).length)+t(key)}:legend;
+}
+function partName(kind,label,index){
+ const key=kind==='tap-dance'?'legend.times':kind==='mod-morph'?index?'legend.modified':'legend.normal':kind==='hold-tap'?index?'legend.hold':'legend.tap':null;
+ return key&&label===source(key,{count:index+1})?t(key,{count:index+1}):label;
+}
+const partKeys=a=>[a.tap,a.hold,a.shifted].filter(Boolean).join(' / ');
+/** The composite as it is drawn, and its one-line description for the tooltip. */
+function compositeView(composite){
+ if(currentLanguage().locale===SOURCE_LOCALE)return{composite,text:compositeText(composite)};
+ const actions=composite.actions.map((a,i)=>({...a,label:partName(composite.kind,a.label,i)}));
+ const text=actions.map(a=>t('legend.action',{label:a.label,keys:partKeys(a)})).join(t('common.partSeparator'));
+ // The key drawing puts a full-width colon after a label; write the label into the text to follow the language.
+ return{text,composite:composite.kind==='macro'?{...composite,name:composite.name||t('legend.macro')}:{...composite,actions:actions.map(a=>a.label?{...a,label:'',tap:t('legend.action',{label:a.label,keys:a.tap})}:a)}};
+}
 export function presentation(snapshot,layerIndex,i,style,layerState=null,systemLayout=null){
  const layer=snapshot.layers[layerIndex];let label=legend(layer,i),original=layer?.labels[i]||'',inherited=false,reference=false;
  if(label.kind==='transparent'){
@@ -63,14 +96,15 @@ export function presentation(snapshot,layerIndex,i,style,layerState=null,systemL
   }
   if(reference===false)label={...label,tap:style.transparentLabel,hold:'',shifted:'',kind:'transparent'};
  }
- label={...label};const composite=compositeFor(label,style.definitions||{keys:[],behaviors:{}},i,reference!==false?snapshot.layers[reference]:layer);
- if(composite&&style.compositeMode!=='off'){label.composite=composite;label.tap=composite.name||label.tap;label.hold='';label.shifted='';}
+ const shown=mediaLabel(original,label.tapKey);label={...label,tap:mediaLabel(label.tap||'',label.tapKey),hold:mediaLabel(label.hold||'',label.holdKey)};const composite=compositeFor(label,style.definitions||{keys:[],behaviors:{}},i,reference!==false?snapshot.layers[reference]:layer);
+ const view=composite&&style.compositeMode!=='off'?compositeView(composite):null;
+ if(view){label.composite=view.composite;label.tap=composite.name||label.tap;label.hold='';label.shifted='';}
  // Turning the rules off keeps them saved and shows the keys as if there were none.
  const rules=style.rulesEnabled===false?[]:style.rules||[],applied=applyDisplayRules(label,rules),whole=applied.whole;label=applied.legend;
  if(style.useSystemLayout&&systemLayout?.supported&&!whole){for(const role of ['tap','hold']){const key=label[role+'Key'];if(key&&!rules.some(rule=>rule.key===key)){const text=systemLayout.characters[key];if(typeof text==='string'&&text.length<=16)label[role]=text;}}}
- const replace=style.replacements.find(r=>r.match===original);
- const result={...label,...replace,inherited,title:reference!==false?`透過キー：${layerState?'現在の下位':'固定参照'}レイヤー ${reference} ／ ${original}`:original};
- if(composite&&style.compositeMode!=='off')result.title+=` ／ ${compositeText(composite)}`;
+ const replace=style.replacements.find(r=>r.match===original||r.match===shown);
+ const result={...label,...replace,inherited,title:reference!==false?t(layerState?'legend.inherited':'legend.reference',{layer:reference,label:shown}):shown};
+ if(view)result.title+=t('common.partSeparator')+view.text;
  result.category=categoryFor(result);
  if(style.symbols)for(const k of ['tap','hold','shifted'])result[k]=String(result[k]||'').split('+').map(t=>symbols[t]||t).join('+');
  return result;

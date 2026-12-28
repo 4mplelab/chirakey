@@ -1,3 +1,5 @@
+import {t,localize} from './i18n-runtime.mjs';
+import {isSource} from './i18n.mjs';
 /** Visual chrome only; connection and input permissions stay in settings. */
 export function keymapOpacity(options={}){
  const value=Number.isFinite(options.keymap_opacity)?options.keymap_opacity:Number.isFinite(options.opacity)?options.opacity:.8;
@@ -8,17 +10,17 @@ export function normalWindow(options={}){
 }
 export function indicatorState({status,live,snapshot,options={},input,connectionPhase,message}){
  if(snapshot?.demo)return null;
- const state=(kind,text,detail)=>({kind,text,label:detail?`${text}。${detail}`:`${text}。設定で詳細を確認`});
- if(connectionPhase==='handoff')return state('warning','別アプリで使用中');
- if(connectionPhase==='recovering')return state('warning','再接続待ち',message);
- if(status==='connecting'||connectionPhase==='connecting')return state('connecting','接続中…');
- if(status==='error')return state('error','接続失敗',message);
- if(['off','disconnected'].includes(status))return state('disconnected','未接続');
- if(message?.startsWith('キーマップを再取得できません'))return state('error','再取得失敗',message);
+ const state=(kind,key,detail)=>{const text=t(key);return{kind,text,label:detail?t('indicator.detail',{text,detail:localize(detail)}):t('indicator.openSettings',{text})};};
+ if(connectionPhase==='handoff')return state('warning','indicator.handoff');
+ if(connectionPhase==='recovering')return state('warning','status.recovering',message);
+ if(status==='connecting'||connectionPhase==='connecting')return state('connecting','status.connecting');
+ if(status==='error')return state('error','indicator.failed',message);
+ if(['off','disconnected'].includes(status))return state('disconnected','status.disconnected');
+ if(isSource(message,'source.keymap.reloadFailed'))return state('error','indicator.reloadFailed',message);
  if(!live&&(options.follow!==false||options.highlight!==false)){
-  const stages={credentials:['warning','保存情報の確認待ち'],registering:['connecting','送信許可を準備中…'],authenticating:['connecting','接続を確認中…'],needs_unlock:['warning','Studio解除待ち'],unsupported:['disconnected','操作表示に未対応'],revoked:['warning','操作表示は未許可'],error:['error','操作情報の受信失敗']};
-  const [kind,text]=stages[input?.state]||(status==='locked'?['warning','Studio解除待ち']:['warning','操作情報の受信待ち']);
-  return state(kind,text,input?.message||message);
+  const stages={credentials:['warning','indicator.credentials'],registering:['connecting','indicator.registering'],authenticating:['connecting','indicator.authenticating'],needs_unlock:['warning','indicator.needsUnlock'],unsupported:['disconnected','indicator.unsupported'],revoked:['warning','indicator.revoked'],error:['error','indicator.error']};
+  const [kind,key]=stages[input?.state]||(status==='locked'?['warning','indicator.needsUnlock']:['warning','indicator.waiting']);
+  return state(kind,key,input?.message||message);
  }
  return null;
 }
