@@ -35,7 +35,8 @@ test('extension is pinned, limited to the ZMK settings apps and needs no key-rea
 function background(){
  const onConnect=[],ports=[],badges=[];
  const hook=()=>({listeners:[],addListener(fn){this.listeners.push(fn);},fire(value){for(const fn of this.listeners)fn(value);}});
- const chrome={runtime:{onConnect:{addListener:fn=>onConnect.push(fn)},connectNative(){const port={onMessage:hook(),onDisconnect:hook(),sent:[],postMessage(m){this.sent.push(m);queueMicrotask(()=>this.onMessage.fire({id:m.id,ok:true}));},disconnect(){this.onDisconnect.fire();}};ports.push(port);return port;}},action:{setBadgeText:v=>badges.push(v),setTitle(){}}};
+ const messages=JSON.parse(fs.readFileSync('extensions/studio-handoff/_locales/en/messages.json'));
+ const chrome={i18n:{getMessage:key=>messages[key].message},runtime:{onConnect:{addListener:fn=>onConnect.push(fn)},connectNative(){const port={onMessage:hook(),onDisconnect:hook(),sent:[],postMessage(m){this.sent.push(m);queueMicrotask(()=>this.onMessage.fire({id:m.id,ok:true}));},disconnect(){this.onDisconnect.fire();}};ports.push(port);return port;}},action:{setBadgeText:v=>badges.push(v),setTitle(){}}};
  vm.runInNewContext(fs.readFileSync('extensions/studio-handoff/background.js','utf8'),{chrome,crypto:{randomUUID},setTimeout,clearTimeout,URL,console});
  function client(url='https://studio.dya.cormoran.works/') {const port={name:'studio-handoff-v1',sender:{url,frameId:0},onMessage:hook(),onDisconnect:hook(),received:[],postMessage(m){this.received.push(m);},disconnect(){this.disconnected=true;this.onDisconnect.fire();}};for(const f of onConnect)f(port);return port;}
  return{client,ports,badges};

@@ -1,0 +1,42 @@
+{
+  "name": {
+    "message": "Chirakey — ZMK settings app handoff",
+    "description": "Extension name and toolbar title"
+  },
+  "description": {
+    "message": "For Chrome, Vivaldi and Edge. Pauses Chirakey while a ZMK settings app (DYA Studio) uses the keyboard, then reconnects.",
+    "description": "At most 132 characters"
+  },
+  "idle": {
+    "message": "Chirakey — DYA Studio handoff",
+    "description": "Toolbar title while no tab uses the keyboard"
+  },
+  "inUse": {
+    "message": "DYA Studio is using the keyboard: Chirakey is waiting",
+    "description": "Toolbar title while a tab uses the keyboard"
+  },
+  "checkHost": {
+    "message": "Check the Chirakey connection helper: $REASON$",
+    "description": "Toolbar title after the native host was lost",
+    "placeholders": {
+      "reason": {
+        "content": "$1"
+      }
+    }
+  },
+  "hostClosed": {
+    "message": "The connection to the Chirakey helper ended."
+  },
+  "releaseUnconfirmed": {
+    "message": "Could not confirm that Chirakey released the keyboard."
+  },
+  "releaseTimeout": {
+    "message": "Timed out waiting for Chirakey to release the keyboard."
+  },
+  "tabClosed": {
+    "message": "The tab was closed"
+  },
+  "reload": {
+    "message": "Could not reach the Chirakey helper. Reload the extension."
+  }
+}
