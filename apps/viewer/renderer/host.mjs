@@ -2,6 +2,7 @@ import {invoke} from '@tauri-apps/api/core';
 import {getVersion} from '@tauri-apps/api/app';
 import {listen} from '@tauri-apps/api/event';
 import {getCurrentWindow} from '@tauri-apps/api/window';
+import {t,setText} from './i18n-runtime.mjs';
 // Test DOMs inject these interfaces. Production always uses Tauri, with no Node sidecar.
 if(!window.viewer&&!window.keymapView){
  const overlay=getCurrentWindow().label==='overlay';
@@ -13,7 +14,7 @@ if(!window.viewer&&!window.keymapView){
   await listen('viewer:connection',event=>connection?.(event.payload));
   await listen('app:update-state',event=>updateState?.(event.payload));
  }else{
-  getVersion().then(version=>{document.querySelector('#version').textContent=`v${version}`;}).catch(error=>{document.querySelector('#version').textContent='バージョン取得失敗';console.error(error);});
+  getVersion().then(version=>{document.querySelector('#version').textContent=`v${version}`;}).catch(error=>{setText(document.querySelector('#version'),()=>t('system.versionError'));console.error(error);});
   let commands,placement,visibility,reload,picker,pending,viewport;
   if(globalThis.navigator?.locks)void navigator.locks.request('keymap-viewer-runtime',()=>new Promise(()=>{})).catch(console.error);
   await listen('source:command',event=>commands?.(event.payload));
@@ -36,7 +37,7 @@ if(!window.viewer&&!window.keymapView){
    onCommand:listener=>commands=listener,onPlacement:listener=>placement=listener,onVisibility:listener=>visibility=listener,
    onPicker:listener=>picker=listener,
    async pick(kind){const devices=await invoke('list_devices',{kind});return new Promise((resolve,reject)=>{pending={kind,devices,resolve,reject};picker?.({kind,devices});});},
-   choose(id){if(!pending)return;const current=pending;pending=null;picker?.(null);const device=current.devices.find(d=>d.id===id);device?current.resolve({...device,kind:current.kind}):current.reject(Error('機器の選択を中止しました'));}
+   choose(id){if(!pending)return;const current=pending;pending=null;picker?.(null);const device=current.devices.find(d=>d.id===id);device?current.resolve({...device,kind:current.kind}):current.reject(Error(t('errors.pickCanceled')));}
   };
  }
 }

@@ -8,6 +8,7 @@ mod control;
 mod coordination;
 mod devices;
 mod diagnostics;
+mod i18n;
 mod input_state;
 mod input_wire;
 mod keyboard_layout;
@@ -56,6 +57,7 @@ pub struct AppState {
     pub tray_reload: Mutex<Option<tauri::menu::MenuItem<tauri::Wry>>>,
     pub reloading: AtomicBool,
     pub device_menu: Mutex<Option<tauri::menu::Submenu<tauri::Wry>>>,
+    pub menu_texts: Mutex<resident::Texts>,
 }
 impl AppState {
     async fn command(&self, app: &tauri::AppHandle, action: &str) -> Result<(), String> {
@@ -430,6 +432,7 @@ pub fn run() {
             // A reset asked for in the last run is applied before anything is loaded.
             app_settings::apply_pending_reset(app.handle());
             app.manage(app_settings::Settings::load(app.handle())?);
+            i18n::set(app.state::<app_settings::Settings>().values.lock().unwrap().language);
             keyboard_layout::init(app.handle());
             app.manage(updates::Updates::default());
             app.manage(diagnostics::Diagnostics::new(
@@ -477,13 +480,16 @@ pub fn run() {
                 tray_reload: Mutex::new(None),
                 reloading: AtomicBool::new(false),
                 device_menu: Mutex::new(None),
+                menu_texts: Mutex::default(),
             }));
             // Windows are created only now (`create: false` in tauri.conf.json):
             // WebView2 pumps messages while it starts, so a page created before
             // setup could invoke commands whose state isn't managed yet.
             for config in app.config().app.windows.clone() {
-                #[allow(unused_mut)]
                 let mut builder = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?;
+                if let Some(title) = i18n::window_title(&config.label) {
+                    builder = builder.title(title);
+                }
                 // Windows: clicking the overlay (adjust mode) raises it within the
                 // topmost band and hid the control buttons behind it. An owned
                 // window always stays above its owner. (macOS attaches it natively.)
@@ -621,6 +627,8 @@ pub fn run() {
             source_event,
             theme::theme_read,
             theme::theme_write,
+            i18n::language_read,
+            i18n::language_write,
             appearance::profiles_read,
             appearance::profiles_write,
             appearance::viewport_change,

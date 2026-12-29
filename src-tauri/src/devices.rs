@@ -1,4 +1,7 @@
-use crate::{main_only, AppState};
+use crate::{
+    i18n::{t, tf},
+    main_only, AppState,
+};
 use serde::Deserialize;
 use std::sync::Arc;
 use tauri::{
@@ -36,11 +39,11 @@ fn validate(devices: &[Device], selected: &Option<String>) -> Result<(), String>
 }
 
 pub fn create(app: &tauri::App) -> tauri::Result<Submenu<tauri::Wry>> {
-    let menu = Submenu::with_id(app, "keyboards", "接続先を切り替え", true)?;
+    let menu = Submenu::with_id(app, "keyboards", t("native.switchKeyboard"), true)?;
     menu.append(&MenuItem::with_id(
         app,
         "add-keyboard",
-        "接続先を追加…",
+        t("native.addKeyboard"),
         true,
         None::<&str>,
     )?)?;
@@ -84,16 +87,9 @@ pub fn device_menu(
         } else {
             String::new()
         };
-        let name = format!(
-            "{}（{}）{}",
-            device.name,
-            if device.kind == "usb" {
-                "USB"
-            } else {
-                "BLE"
-            },
-            suffix
-        );
+        let transport = if device.kind == "usb" { "USB" } else { "BLE" };
+        let entry = [("name", device.name.as_str()), ("transport", transport)];
+        let name = tf("native.keyboardEntry", &entry) + &suffix;
         menu.append(
             &CheckMenuItem::with_id(
                 &app,
@@ -112,7 +108,7 @@ pub fn device_menu(
             .map_err(|e| e.to_string())?;
     }
     menu.append(
-        &MenuItem::with_id(&app, "add-keyboard", "接続先を追加…", !busy, None::<&str>)
+        &MenuItem::with_id(&app, "add-keyboard", t("native.addKeyboard"), !busy, None::<&str>)
             .map_err(|e| e.to_string())?,
     )
     .map_err(|e| e.to_string())?;

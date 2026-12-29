@@ -1,6 +1,7 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {normalizeStyle,presentation,normalizeProfiles,initialProfiles} from '../apps/viewer/renderer/appearance.mjs';
 import {bindingLegend,bindingLabel} from '../keebline/packages/zmk/model.mjs';
+import * as i18n from '../apps/viewer/renderer/i18n-runtime.mjs';
 const behaviors={1:{alias:'kp'},2:{alias:'mt'}};
 const binding={behaviorId:1,param1:34013236,param2:0};
 const snapshot=b=>({layers:[{id:0,labels:[bindingLabel(b,behaviors)],legends:[bindingLegend(b,behaviors)]}]});
@@ -20,7 +21,7 @@ test('input-source notifications replace the cached table and a late initial rea
  const fs=await import('node:fs'),vm=await import('node:vm');let signal,finish;
  const initial=new Promise(resolve=>finish=resolve);
  const code=fs.readFileSync(new URL('../apps/viewer/renderer/keyboard-layout.mjs',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace(/export /g,'');
- const runtime=vm.runInNewContext(`(async()=>{${code};return{currentLayout,onLayoutChange};})()`,{window:{__TAURI_INTERNALS__:{}},invoke:()=>initial,listen:async(_name,fn)=>{signal=fn;},console});
+ const runtime=vm.runInNewContext(`(async()=>{${code};return{currentLayout,onLayoutChange};})()`,{...i18n,window:{__TAURI_INTERNALS__:{}},invoke:()=>initial,listen:async(_name,fn)=>{signal=fn;},console});
  await new Promise(resolve=>setImmediate(resolve));signal({payload:{supported:true,name:'German',characters:{'zmk:kp:458803:0':'Ö'}}});finish({supported:true,name:'ABC',characters:{}});
  const api=await runtime;assert.equal(api.currentLayout().name,'German');const seen=[];api.onLayoutChange(v=>seen.push(v.name));signal({payload:{supported:true,name:'ABC',characters:{}}});assert.deepEqual(seen,['German','ABC']);
  signal({payload:{supported:false,name:'',characters:{},reason:'WaylandではYAMLを利用'}});assert.equal(api.currentLayout().supported,false);assert.equal(api.currentLayout().reason,'WaylandではYAMLを利用');assert.equal(presentation(snapshot(binding),0,0,normalizeStyle({useSystemLayout:true}),null,api.currentLayout()).tap,"Shift+'");
@@ -31,7 +32,7 @@ test('the resident main view follows preset changes, serializes activation and d
  const code=fs.readFileSync(new URL('../apps/viewer/renderer/keyboard-layout.mjs',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace(/export /g,'');
  const calls=[];let finishStart;
  const api=await vm.runInNewContext(`(async()=>{${code};return{watchLayoutPreference,setLayoutEnabled};})()`,{
-  window:{__TAURI_INTERNALS__:{}},listen:async()=>{},console,
+  ...i18n,window:{__TAURI_INTERNALS__:{}},listen:async()=>{},console,
   invoke:async(command,args)=>{
    if(command==='keyboard_layout_read')return{supported:true,name:'',characters:{},platform:'windows'};
    assert.equal(command,'keyboard_layout_set_enabled');calls.push(args.enabled);

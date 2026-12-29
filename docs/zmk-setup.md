@@ -1,5 +1,7 @@
 # FWの準備
 
+**日本語** | [English](zmk-setup.en.md)
+
 [← README](../README.md)
 
 設定はすべて central に入れます（ドングル構成ではドングル）。

@@ -53,6 +53,8 @@ pub struct Preferences {
     pub auto_connect: bool,
     /// Shows and hides the keymap from any app ("" = none).
     pub display_shortcut: String,
+    /// The app's language. Files saved before it existed follow the system.
+    pub language: crate::i18n::Preference,
 }
 impl Default for Preferences {
     fn default() -> Self {
@@ -65,6 +67,7 @@ impl Default for Preferences {
             resume_after_update: false,
             auto_connect: true,
             display_shortcut: crate::shortcut::DEFAULT.into(),
+            language: Default::default(),
         }
     }
 }
@@ -119,6 +122,14 @@ impl Settings {
         let _change = self.change.lock().await;
         let mut next = self.values.lock().unwrap().clone();
         next.display_shortcut = value;
+        save(&self.path, &next)?;
+        *self.values.lock().unwrap() = next;
+        Ok(())
+    }
+    pub async fn set_language(&self, value: crate::i18n::Preference) -> Result<(), String> {
+        let _change = self.change.lock().await;
+        let mut next = self.values.lock().unwrap().clone();
+        next.language = value;
         save(&self.path, &next)?;
         *self.values.lock().unwrap() = next;
         Ok(())
@@ -585,6 +596,27 @@ mod tests {
         target.kind = "ble".into();
         target.profile_key.clear();
         assert!(target.validate().is_err());
+    }
+    #[test]
+    fn the_language_migrates_survives_a_restart_and_never_costs_the_other_settings() {
+        use crate::i18n::Preference;
+        let old = json!({"trayVisible":false,"automaticUpdates":false,"displayShortcut":"F9"});
+        let mut p: Preferences = serde_json::from_value(old.clone()).unwrap();
+        assert_eq!(p.language, Preference::System);
+        p.language = Preference::En;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        save(&path, &p).unwrap();
+        let back: Preferences = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!(back.language, Preference::En);
+        for language in [json!("fr"), json!(1), json!(null)] {
+            let mut damaged = old.clone();
+            damaged["language"] = language;
+            let p: Preferences = serde_json::from_value(damaged).unwrap();
+            assert_eq!(p.language, Preference::System);
+            assert!(!p.tray_visible && !p.automatic_updates);
+            assert_eq!(p.display_shortcut, "F9");
+        }
     }
     #[test]
     fn logging_defaults_migrate_and_options_roundtrip_with_existing_preferences() {

@@ -92,7 +92,7 @@ async fn serve<R: AsyncRead + Unpin, W: AsyncWrite + Unpin>(
             let id = r.id.clone();
             let change = apply(&mut leases, &gate, &deny, r).await;
             let response = serde_json::to_vec(
-                &json!({"version":1,"id":id,"ok":change.is_ok(),"error":change.err()}),
+                &json!({"version":1,"id":id,"ok":change.is_ok(),"error":change.err().map(|e| crate::i18n::localize(&e))}),
             )
             .map_err(|e| e.to_string())?;
             output
@@ -127,6 +127,8 @@ pub fn try_run() -> bool {
         eprintln!("Unknown browser extension");
         return true;
     }
+    // Started by the browser, without the app's settings: its errors use the system's language.
+    crate::i18n::set(Default::default());
     let result = (|| {
         let directory = dirs::config_dir()
             .ok_or("Configuration directory unavailable")?

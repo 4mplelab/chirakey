@@ -1,5 +1,7 @@
 # 表示用YAML
 
+**日本語** | [English](DISPLAY.en.md)
+
 [← 使い方](usage.md)
 
 ZMK Studioからは、コンボや Tap Dance・マクロなどの中身を読み取れません。表示したいときは、このYAMLで定義します。

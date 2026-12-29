@@ -1,13 +1,14 @@
 import {definitionIssues} from '../keebline/packages/api/display.mjs';
 import {parseDisplayYaml,exportDisplayYaml,displayExample} from '../keebline/packages/zmk/display-config.mjs';
-import {categories,categoryNames} from '../keebline/packages/render/display-model.mjs';
+import {categories} from '../keebline/packages/render/display-model.mjs';
 import {resolveStyle,setPaletteMode} from '../apps/viewer/renderer/theme.mjs';
 import {importDrawerConfig,compileBinding,exportRuleYaml,parseRuleYaml,drawerPreview} from '../keebline/packages/zmk/drawer-config.mjs';
 import {glyphPath} from '../keebline/packages/render/glyphs.mjs';
 import {test} from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import fs from 'node:fs';
-import {initialProfiles,normalizeProfiles,normalizeStyle,presentation} from '../apps/viewer/renderer/appearance.mjs';import {createProfileStore} from '../apps/viewer/renderer/profile-store.mjs';
+import {initialProfiles,normalizeProfiles,normalizeStyle,presentation,profileName} from '../apps/viewer/renderer/appearance.mjs';import {createProfileStore} from '../apps/viewer/renderer/profile-store.mjs';
 import {createKey,paintKey,panelStyle} from '../keebline/packages/render/key-svg.mjs';
 import {infoButton} from '../apps/viewer/renderer/popover.mjs';
+import * as i18n from '../apps/viewer/renderer/i18n-runtime.mjs';
 test('preferences can duplicate, customize, switch, delete and restore persisted profiles independently',async()=>{
  class Node{constructor(tag){this.tag=tag;this.children=[];this.attrs={};this.style={setProperty(){}};this.handlers={};}append(n){this.children.push(n);}replaceChildren(...nodes){this.children=nodes;}setAttribute(k,v){this.attrs[k]=v;}addEventListener(k,fn){this.handlers[k]=fn;}get selectedOptions(){return this.children.filter(n=>n.value===this.value);}showModal(){this.open=true;}close(){this.open=false;this.onclose?.();}remove(){this.removed=true;}}
  const page=new Node('page'),root=new Node('root'),conversion=new Node('conversion'),saved=[],timers=new Map();page.append(root);page.append(conversion);let timer=0,store,failWrite=false,layoutChanged;const layout={supported:true,name:'',characters:{},platform:'windows'};
@@ -17,7 +18,7 @@ test('preferences can duplicate, customize, switch, delete and restore persisted
  const find=(test,n=page)=>test(n)?n:n.children.map(c=>find(test,c)).find(Boolean);
  const all=(test,n=page)=>[...(test(n)?[n]:[]),...n.children.flatMap(c=>all(test,c))];
  const code=fs.readFileSync(new URL('../apps/viewer/renderer/appearance-settings.mjs',import.meta.url),'utf8').replace(/^import .*;\n/gm,'');
- const run=async raw=>{const profileStore=createProfileStore({read:async()=>raw,write:async v=>{if(failWrite)throw Error('テスト用の保存失敗');saved.push(JSON.parse(JSON.stringify(v)));},delay:0});await vm.runInNewContext(`(async()=>{${code}\n})()`,{infoButton,currentLayout:()=>layout,onLayoutChange:fn=>{layoutChanged=fn;fn();},definitionIssues,parseDisplayYaml,exportDisplayYaml,displayExample,categories,categoryNames,resolveStyle,setPaletteMode,importDrawerConfig,compileBinding,exportRuleYaml,parseRuleYaml,drawerPreview,glyphPath,currentTheme:()=> 'light',onThemeChange:fn=>{fn({theme:'light',preference:'light'});},profileStore,document:doc,window:{viewer:{profiles:async()=>raw,saveProfiles:async v=>saved.push(JSON.parse(JSON.stringify(v)))}},normalizeProfiles,normalizeStyle,presentation,createKey,paintKey,panelStyle,structuredClone,crypto:{randomUUID:()=>`copy-${timer+1}`},setTimeout:fn=>{const id=++timer;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id)});await profileStore.ready;return profileStore;};
+ const run=async raw=>{const profileStore=createProfileStore({read:async()=>raw,write:async v=>{if(failWrite)throw Error('テスト用の保存失敗');saved.push(JSON.parse(JSON.stringify(v)));},delay:0});await vm.runInNewContext(`(async()=>{${code}\n})()`,{...i18n,infoButton,currentLayout:()=>layout,onLayoutChange:fn=>{layoutChanged=fn;fn();},definitionIssues,parseDisplayYaml,exportDisplayYaml,displayExample,categories,resolveStyle,setPaletteMode,importDrawerConfig,compileBinding,exportRuleYaml,parseRuleYaml,drawerPreview,glyphPath,currentTheme:()=> 'light',onThemeChange:fn=>{fn({theme:'light',preference:'light'});},profileStore,document:doc,window:{viewer:{profiles:async()=>raw,saveProfiles:async v=>saved.push(JSON.parse(JSON.stringify(v)))}},normalizeProfiles,normalizeStyle,presentation,profileName,createKey,paintKey,panelStyle,structuredClone,crypto:{randomUUID:()=>`copy-${timer+1}`},setTimeout:fn=>{const id=++timer;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id)});await profileStore.ready;return profileStore;};
  const flush=async()=>{await store.flush();for(const fn of timers.values())fn();timers.clear();for(let i=0;i<8;i++)await Promise.resolve();};
  try{
   store=await run(initialProfiles());

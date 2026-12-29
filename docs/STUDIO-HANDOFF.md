@@ -1,5 +1,7 @@
 # ZMK 設定アプリとの自動切替：Chrome拡張
 
+**日本語** | [English](STUDIO-HANDOFF.en.md)
+
 [← README](../README.md)
 
 「**Chirakey — ZMK 設定アプリ連携**」は、Chrome・Vivaldi・Edge向けの拡張です。

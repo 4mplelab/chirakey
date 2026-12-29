@@ -1,10 +1,11 @@
 import {batteryText} from '@4mplelab/keebline';
+import {t} from './i18n-runtime.mjs';
 const NS='http://www.w3.org/2000/svg';
 // No charging state is inferred from a percentage. Unknown stays unknown; 0 is valid.
 export function renderBatteries(root,items){
- const signature=JSON.stringify(items);if(root.dataset?.batteries===signature)return;
+ const label=t('overlay.batteryLevels',{levels:items.map(battery=>batteryText([battery])).join(t('common.partSeparator'))}),signature=label+JSON.stringify(items);if(root.dataset?.batteries===signature)return;
  if(root.dataset)root.dataset.batteries=signature;
- root.hidden=!items.length;root.setAttribute('aria-label',`バッテリー残量 ${batteryText(items)}`);
+ root.hidden=!items.length;root.setAttribute('aria-label',label);
  root.replaceChildren(...items.map(battery=>{
   const span=document.createElement('span');span.className='battery-item';span.title=batteryText([battery]);
   const icon=document.createElementNS(NS,'svg');icon.setAttribute('viewBox','0 0 26 16');icon.setAttribute('aria-hidden','true');icon.classList.add('battery-icon');

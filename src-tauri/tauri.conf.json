@@ -91,7 +91,7 @@
     "windows": {
       "nsis": {
         "installerIcon": "icons/icon.ico",
-        "languages": ["Japanese", "English"]
+        "languages": ["English", "Japanese"]
       }
     },
     "macOS": {

@@ -1,5 +1,6 @@
 import {invoke} from '@tauri-apps/api/core';
 import {listen} from '@tauri-apps/api/event';
+import {t} from './i18n-runtime.mjs';
 let layout={supported:false,name:'',characters:{}},revision=0;
 const callbacks=new Set();
 export const currentLayout=()=>layout;
@@ -25,6 +26,6 @@ export function watchLayoutPreference(store){
  return store.subscribe(({data})=>{
   if(!data)return;
   const style=data.profiles.find(profile=>profile.id===data.selected)?.style;
-  void setLayoutEnabled(style?.useSystemLayout===true).catch(error=>console.error('OS入力設定の確認を切り替えられません',error));
+  void setLayoutEnabled(style?.useSystemLayout===true).catch(error=>console.error(t('log.layoutSwitch'),error));
  });
 }

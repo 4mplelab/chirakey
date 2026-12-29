@@ -1,5 +1,6 @@
 import {currentLayout,onLayoutChange} from './keyboard-layout.mjs';
 import {renderBatteries} from './battery-view.mjs';
+import {t,onLanguageChange} from './i18n-runtime.mjs';
 import {snapshotComboLayouts,comboShape} from '@4mplelab/keebline-render/display-model';
 import {createCombos} from '@4mplelab/keebline-render/combo-svg';
 import {viewportBox,zoomAt,panBy} from './viewport.mjs';
@@ -8,7 +9,7 @@ import {bindViewControls,settingsAnchor} from './view-controls.mjs';
 import {normalWindow,indicatorState,keymapOpacity} from './window-chrome.mjs';
 import {onThemeChange,currentTheme} from './theme-runtime.mjs';
 import {resolveStyle,chromeColors} from './theme.mjs';
-import {normalizeStyle,presentation} from './appearance.mjs';
+import {normalizeStyle,presentation,comboLegend} from './appearance.mjs';
 import {createKey,paintKey,panelStyle,applyChrome} from '@4mplelab/keebline-render/key-svg';
 import {validateSnapshot,bounds,validBatteries,batteryText} from '@4mplelab/keebline';
 const $=s=>document.querySelector(s),nodes=[],pressed=new Map(),timers=new Map();let snapshot=null,activeLayer=null,layerState=null,options={},status='off',live=false,editing=false,input=null,message='',connectionPhase=null;
@@ -32,7 +33,7 @@ function layout(){if(!snapshot)return;comboLayouts=snapshotComboLayouts(snapshot
 function render(){
  renderBatteries($('#battery-levels'),batteries);
  const index=options.follow&&Number.isInteger(activeLayer)?activeLayer:options.layer||0,layer=snapshot?.layers[index];
- $('#title').textContent=layer?`${snapshot.demo?'デモ ／ ':snapshot.deviceName+' ／ '}${index}: ${layer.name}`:'キーマップ';
+ $('#title').textContent=layer?t('overlay.title',{keyboard:snapshot.demo?t('status.demo'):snapshot.deviceName,index,layer:layer.name}):t('keymap.title');
  const opacity=options.opacity??.8,keyOpacity=String(keymapOpacity(options));
  if($('.panel').style) $('.panel').style.opacity='1';
  for(const selector of ['#keys','header','.overlay-footer','#window-controls','#resize-handle']){
@@ -50,9 +51,9 @@ function render(){
  const badge=$('#status-indicator');badge.hidden=!indicator;
  if(indicator){$('#status-text').textContent=indicator.text;badge.title=indicator.label;badge.setAttribute('aria-label',indicator.label);if(badge.dataset){badge.dataset.kind=indicator.kind;badge.dataset.surface=chromeColors(style.background).text==='#202124'?'light':'dark';}}
  if(updateBadge?.dataset)updateBadge.dataset.surface=chromeColors(style.background).text==='#202124'?'light':'dark';
- $('#hint').textContent=adjusting?'上部をドラッグして移動・右下でサイズ変更。調整アイコンをもう一度押すと終了':'';
+ $('#hint').textContent=adjusting?t('overlay.adjustHint'):'';
  panelStyle($('.panel'),{...style,backgroundOpacity:opacity>=1?1:style.backgroundOpacity*opacity});document.querySelector('header').hidden=!style.showHeader&&!adjusting;$('#hint').hidden=!adjusting;
- if(layer&&shownLayer!==layer){shownLayer=layer;nodes.forEach((node,i)=>paintKey(node,presentation(snapshot,index,i,style,layerState,currentLayout()),style));comboGroup?.remove();comboGroup=null;const items=comboLayouts[index]||[],combos=items.length?createCombos(items,snapshot.keys,style):{shapes:[]};if(combos.shapes.length){comboGroup=combos.group;$('#keys').append(comboGroup);}}
+ if(layer&&shownLayer!==layer){shownLayer=layer;nodes.forEach((node,i)=>paintKey(node,presentation(snapshot,index,i,style,layerState,currentLayout()),style));comboGroup?.remove();comboGroup=null;const items=(comboLayouts[index]||[]).map(item=>snapshot.combos?.includes(item.combo)?{...item,combo:{...item.combo,key:comboLegend(item.combo.key)}}:item),combos=items.length?createCombos(items,snapshot.keys,style):{shapes:[]};if(combos.shapes.length){combos.group.querySelectorAll?.('title').forEach((node,i)=>{const {positions,key}=items[i].combo;node.textContent=t('overlay.comboTitle',{keys:positions.join(' + '),label:key.tap});});comboGroup=combos.group;$('#keys').append(comboGroup);}}
 }
 window.keymapView.onData(value=>{
  if(value.appearance){rawStyle=normalizeStyle(value.appearance);view={...rawStyle.viewport};style=resolveStyle(rawStyle,currentTheme());shownLayer=null;layout();}
@@ -101,3 +102,4 @@ for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addE
 canvas.addEventListener('dblclick',()=>{if(interactive()){view={zoom:1,x:.5,y:.5};changedView();}});
 
 onLayoutChange(()=>{shownLayer=null;render();});
+onLanguageChange(()=>{shownLayer=null;render();});

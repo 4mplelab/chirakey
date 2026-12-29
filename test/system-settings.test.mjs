@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import * as i18n from '../apps/viewer/renderer/i18n-runtime.mjs';
 async function fixture({platform='macos',automaticUpdates=false}={}){
  const nodes=new Map(),writes=[],calls={check:0,install:0,quit:0};
  const node=id=>{if(!nodes.has(id))nodes.set(id,{disabled:true,hidden:true,removeAttribute(key){delete this[key];},classList:{add(){},remove(){}},listeners:{},addEventListener(type,fn){this.listeners[type]=fn;}});return nodes.get(id);};
@@ -9,7 +10,7 @@ async function fixture({platform='macos',automaticUpdates=false}={}){
  const viewer={setLogging:async value=>{writes.push(['logging',value]);if(failWrite)throw Error('ログ設定を保存できません');prefs.logging={...value};return{...prefs};},systemSettings:async()=>({...prefs}),setSystemSetting:async(key,value)=>{writes.push([key,value]);if(failWrite)throw Error('OSの変更に失敗');prefs[key]=value;return{...prefs};},checkUpdate:async()=>{calls.check++;return result;},promptUpdate:async()=>{calls.prompt=(calls.prompt||0)+1;},setShortcut:async value=>{writes.push(['shortcut',value]);if(value==='Taken')throw Error('ほかのアプリが使っているため');prefs.displayShortcut=value;return{...prefs};},recordShortcut:async active=>{writes.push(['recording',active]);},installUpdate:async()=>{calls.install++;if(failInstall)throw Error('署名が一致しません');},quit:async()=>{calls.quit++;},onUpdateProgress:async fn=>progress=fn};
  const document={querySelector:selector=>node(selector.slice(1)),documentElement:{dataset:{}}};
  const code=fs.readFileSync(new URL('../apps/viewer/renderer/system-settings.mjs',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace(/^export /gm,'');
- await vm.runInNewContext(`(async()=>{${code}\nreturn setupSystemSettings({document,viewer,confirm:()=>answer(),setInterval:fn=>interval(fn)});})()`,{document,viewer,answer:()=>answer,interval:fn=>interval=fn});
+ await vm.runInNewContext(`(async()=>{${code}\nreturn setupSystemSettings({document,viewer,confirm:()=>answer(),setInterval:fn=>interval(fn)});})()`,{...i18n,document,viewer,answer:()=>answer,interval:fn=>interval=fn});
  return{node,writes,calls,document,progress:value=>progress(value),periodic:()=>interval(),failWrite:()=>failWrite=true,failInstall:()=>failInstall=true,answer:value=>answer=value,result:value=>result=value};
 }
 test('tray labels follow OS, saving applies and failure restores actual OS state',async()=>{
@@ -39,7 +40,7 @@ test('logging output and threshold save independently and failed saves restore p
  f.failWrite();f.node('logging-enabled').checked=true;await f.node('logging-enabled').onchange();assert.equal(f.node('logging-enabled').checked,false);assert.equal(f.node('logging-level').value,'debug');assert.match(f.node('logging-status').textContent,/保存できません/);
 });
 
-const helpers=()=>{const code=fs.readFileSync(new URL('../apps/viewer/renderer/system-settings.mjs',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace(/^export /gm,'').replace(/^if\(globalThis.*$/m,'');return vm.runInNewContext(`${code}\n({shortcutFromEvent,formatShortcut})`,{});};
+const helpers=()=>{const code=fs.readFileSync(new URL('../apps/viewer/renderer/system-settings.mjs',import.meta.url),'utf8').replace(/^import .*;\n/gm,'').replace(/^export /gm,'').replace(/^if\(globalThis.*$/m,'');return vm.runInNewContext(`${code}\n({shortcutFromEvent,formatShortcut})`,{...i18n});};
 test('shortcuts read the same on both OSes and need a modifier',()=>{
  const {shortcutFromEvent,formatShortcut}=helpers();
  assert.equal(formatShortcut('Control+Alt+KeyK','macos'),'⌃⌥K');assert.equal(formatShortcut('Control+Alt+KeyK','windows'),'Ctrl+Alt+K');

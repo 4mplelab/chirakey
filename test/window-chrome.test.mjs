@@ -1,6 +1,7 @@
 import {bindViewControls,settingsAnchor} from '../apps/viewer/renderer/view-controls.mjs';
 import {test} from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';
 import {normalWindow,indicatorState,keymapOpacity} from '../apps/viewer/renderer/window-chrome.mjs';
+import * as i18n from '../apps/viewer/renderer/i18n-runtime.mjs';
 test('keymap opacity follows the background until explicitly separated',()=>{
  assert.equal(keymapOpacity({opacity:.3}),.3);
  assert.equal(keymapOpacity({opacity:.3,keymap_opacity:null}),.3);
@@ -26,7 +27,7 @@ test('gear opens settings; separate resize control is available only for overlay
  const node=id=>{if(!nodes.has(id))nodes.set(id,{handlers:{},classList:{toggle(){}},setAttribute(key,value){this[key]=value;},addEventListener(event,fn){this.handlers[event]=fn;}});return nodes.get(id);};
  const document={querySelector:node,documentElement:{},body:{style:{},classList:{toggle(_name,value){normal=value;}}}};
  const source=fs.readFileSync(new URL('../apps/viewer/renderer/gear.mjs',import.meta.url),'utf8').replace(/^import .*;\n/gm,'');
- await vm.runInNewContext(`(async()=>{${source}})()`,{bindViewControls,keymapOpacity,document,normalizeStyle:()=>({}),resolveStyle:()=>({}),applyChrome(){},currentTheme:()=> 'dark',onThemeChange(){},invoke:async name=>{calls.push(name);},listen:async(name,handler)=>{events[name]=handler;}});
+ await vm.runInNewContext(`(async()=>{${source}})()`,{...i18n,bindViewControls,keymapOpacity,document,normalizeStyle:()=>({}),resolveStyle:()=>({}),applyChrome(){},currentTheme:()=> 'dark',onThemeChange(){},invoke:async name=>{calls.push(name);},listen:async(name,handler)=>{events[name]=handler;}});
  events['viewer:gear']({payload:{normal:true,editing:false}});assert.equal(normal,true);assert.equal(node('#adjust').hidden,true);
  await node('#gear').handlers.click();assert.equal(calls.at(-1),'open_settings');assert.equal(calls.includes('gear_toggle'),false);
  events['viewer:gear']({payload:{normal:false,editing:false}});assert.equal(node('#adjust').hidden,false);

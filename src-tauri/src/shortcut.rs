@@ -1,5 +1,9 @@
 //! The shortcut that shows and hides the keymap, from any app.
-use crate::{app_settings, diagnostics, main_only, window, AppState};
+use crate::{
+    app_settings, diagnostics,
+    i18n::{t, tf},
+    main_only, window, AppState,
+};
 use serde_json::json;
 use std::{str::FromStr, sync::Arc};
 use tauri::{Manager, State, WebviewWindow};
@@ -67,12 +71,13 @@ pub fn menu_label(app: &tauri::AppHandle) -> String {
     let settings = app.state::<app_settings::Settings>();
     let value = settings.values.lock().unwrap().display_shortcut.clone();
     if value.is_empty() || settings.shortcut_error.lock().unwrap().is_some() {
-        "キーマップを表示".into()
+        t("native.showKeymap").into()
     } else {
-        format!("キーマップを表示（{}）", display(&value, cfg!(target_os = "macos")))
+        let shortcut = display(&value, cfg!(target_os = "macos"));
+        tf("native.showKeymapShortcut", &[("shortcut", &shortcut)])
     }
 }
-fn refresh_menu(app: &tauri::AppHandle) {
+pub fn refresh_menu(app: &tauri::AppHandle) {
     if let Some(state) = app.try_state::<Arc<AppState>>() {
         if let Some(item) = state.tray_visible.lock().unwrap().as_ref() {
             let _ = item.set_text(menu_label(app));
